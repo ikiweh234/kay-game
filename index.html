@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Benteng Logika</title>
+<meta name="claude:search" content="Game asah otak berbahasa Indonesia berisi catur melawan engine Stockfish, latihan pembukaan gambit, sudoku sulit, pemecah kode, tebak pola, dual n-back, dan soal matematika dan coding, serta studio belajar bahasa Inggris, dengan papan catur 3D.">
+<style>
+:root{color-scheme:dark;--bg:#0b1026;--card:#161d3d;--ink:#eef0ff;--mute:#a5acd4;--line:#343e72;--acc:#ffb547;--accink:#1d1300;--l:#e9e4d4;--d:#6b74b8;--bad:#ff7d7d;--good:#5ee6a8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:12px}h1{font-size:22px;margin:6px 0}h2{font-size:17px;margin:4px 0}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+button,select,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 11px}
+button{cursor:pointer}button.on,button.pri{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+section{display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}section.on{display:block}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center}.mute{color:var(--mute);font-size:13px}.good{color:var(--good)}.bad{color:var(--bad)}
+.board{display:grid;grid-template-columns:repeat(8,1fr);width:100%;aspect-ratio:1;border-radius:6px;overflow:hidden}
+.sq{display:flex;align-items:center;justify-content:center;font-size:min(10vw,48px);line-height:1;cursor:pointer;user-select:none;aspect-ratio:1;position:relative;min-width:0}
+.sq.l{background:var(--l)}.sq.d{background:var(--d)}.sq.sel{box-shadow:inset 0 0 0 4px #f5c518}.sq.last{background-image:linear-gradient(#f5e05088,#f5e05088)}
+.sq.mv:after{content:"";position:absolute;width:28%;height:28%;border-radius:50%;background:#0004}
+.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000}.b{color:#111}
+.sd{display:grid;grid-template-columns:repeat(9,1fr);border:2px solid var(--ink)}
+.sd div{aspect-ratio:1;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;min-width:0}
+.sd div:nth-child(3n){border-right:2px solid var(--ink)}.sd div:nth-child(n+19):nth-child(-n+27),.sd div:nth-child(n+46):nth-child(-n+54){border-bottom:2px solid var(--ink)}
+.sd .fix{font-weight:700}.sd .usr{color:var(--acc)}.sd .sel{background:#f5c51855}.sd .err{color:var(--bad)}.sd small{font-size:9px;color:var(--mute);text-align:center;line-height:1.1}
+.big{font-size:26px;text-align:center;margin:12px 0;white-space:pre-wrap}pre{background:var(--bg);padding:10px;border-radius:8px;overflow:auto}
+.grid3{display:grid;grid-template-columns:repeat(3,70px);gap:6px;justify-content:center}.grid3 div{height:70px;border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:30px}.grid3 .lit{background:var(--acc)}
+
+#bg3d{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+h1{font:800 30px/1.2 'Sora',system-ui;text-shadow:0 1px 0 #c98a2c,0 2px 0 #a86f1d,0 3px 0 #7d5010,0 8px 18px #000a}
+h2{font-family:'Sora',system-ui}
+section{background:#161d3de0;backdrop-filter:blur(10px);box-shadow:0 18px 40px #0008,inset 0 1px 0 #fff2}
+section.on{animation:in .45s ease}@keyframes in{from{transform:perspective(900px) rotateX(8deg) translateY(10px)}}
+button{box-shadow:0 4px 0 #070a1c;transition:transform .1s,box-shadow .1s}button:active{transform:translateY(3px);box-shadow:0 1px 0 #070a1c}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#c3{width:100%;aspect-ratio:1;display:block;touch-action:none;border-radius:10px;background:radial-gradient(#2a3470,#0d1230)}
+.flip{perspective:900px;margin:10px 0;cursor:pointer}.flip>div{position:relative;height:150px;transform-style:preserve-3d;transition:transform .5s}.flip.on>div{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px;border:1px solid var(--line);border-radius:14px;backface-visibility:hidden;background:var(--card);font-size:24px}.face.bk{transform:rotateY(180deg);font-size:19px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&display=swap"></head><body><canvas id="bg3d"></canvas><main>
+<h1>♜ Benteng Logika</h1><nav id="nav"></nav>
+
+<section id="catur"><h2>Catur lawan engine</h2>
+<div class="row"><select id="lvl"><option value="0,1">Pemula</option><option value="5,4">Menengah</option><option value="10,8">Mahir</option><option value="15,12">Master</option><option value="20,0" selected>Maksimum (kelas juara dunia)</option></select>
+<select id="side"><option value="w">Saya putih</option><option value="b">Saya hitam</option></select><button class="pri" id="new">Mulai baru</button><button id="undo">Batal langkah</button><button id="hint">Petunjuk</button></div>
+<div class="row"><button id="v3">Tampilan 2D</button><span class="mute" id="v3h">Geser papan untuk memutar.</span></div><canvas id="c3"></canvas><div class="board" id="bd"></div><p id="cst"></p><p class="mute" id="pgn"></p><div class="row"><button id="ana">Analisis kesalahanku</button></div><div id="anr"></div>
+<p class="mute">Engine: Stockfish 10 (lisensi GPL, <a href="LICENSE-stockfish.txt">teks lisensi</a>). Ini bukan tiruan gaya main Magnus Carlsen, tetapi level maksimumnya sangat kuat. Pion otomatis promosi jadi menteri.</p></section>
+
+<section id="gambit"><h2>Belajar pembukaan gambit</h2>
+<div class="row"><select id="gs"></select><button id="greset">Ulangi</button><button id="gshow">Tunjukkan langkah</button><label><input type="checkbox" id="quiz"> Mode hafalan</label></div>
+<p class="mute" id="gdesc"></p><div class="board" id="gbd"></div><p id="gst"></p></section>
+
+<section id="sudoku"><h2>Sudoku sulit</h2>
+<div class="row"><select id="slv"><option value="40">Mudah</option><option value="32">Sedang</option><option value="0" selected>Sulit</option></select><button class="pri" id="snew">Puzzle baru</button><button id="notes">Catatan: mati</button><button id="schk">Cek salah</button><button id="shint">Beri 1 angka</button><span id="stime"></span></div>
+<div class="sd" id="sd"></div><div class="row" id="pad"></div><p id="sst" class="mute"></p></section>
+
+<section id="kode"><h2>Pemecah kode</h2><p class="mute">Tebak 5 angka berbeda (0-9). ● = angka dan posisi benar, ○ = angka benar tetapi posisi salah. Batas 8 tebakan.</p>
+<form class="row" id="kf"><input id="ki" inputmode="numeric" maxlength="5" placeholder="12345"><button class="pri">Tebak</button><button type="button" id="knew">Kode baru</button></form><div id="klog"></div></section>
+
+<section id="pola"><h2>Pola tersembunyi</h2><p class="mute">Temukan aturannya. Level naik jika benar, turun jika salah.</p><div class="big" id="pq"></div>
+<form class="row" id="pf"><input id="pi" inputmode="numeric" placeholder="Angka berikutnya"><button class="pri">Jawab</button></form><p id="pst"></p></section>
+
+<section id="memori"><h2>Dual n-back</h2><p class="mute">Tekan "Posisi" jika kotak sama dengan N langkah lalu, "Huruf" jika huruf sama. Bisa juga tombol keyboard A dan L.</p>
+<div class="row"><button class="pri" id="nstart">Mulai</button><span id="ninfo"></span></div><div class="grid3" id="ng"></div><div class="big" id="nl">–</div>
+<div class="row"><button id="np">Posisi (A)</button><button id="nh">Huruf (L)</button></div><p id="nst"></p></section>
+
+<section id="english"><h2>English studio</h2><p class="mute" id="exp"></p><div class="row" id="etab"></div><div id="eb"></div></section>
+<section id="belajar"><h2>Belajar hal nyata</h2><div class="row" id="subj"></div><div id="lq"></div></section>
+
+<section id="harian"><h2>Catatan harian</h2><p class="mute">Disimpan hanya di browser ini.</p><div id="hab"></div><p id="streak"></p><h2>Skor terbaik</h2><div id="best"></div></section>
+</main>
+<script src="chess.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=i=>document.getElementById(i),R=n=>Math.random()*n|0,el=(t,p,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;p&&p.appendChild(e);return e};
+const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('bl_'+k));localStorage.setItem('bl_'+k,JSON.stringify(v))}catch(e){return null}};
+const best=(k,v,low)=>{const o=store(k);if(o==null||(low?v<o:v>o))store(k,v)};
+/* tab */
+[['catur','Catur'],['gambit','Gambit'],['sudoku','Sudoku'],['kode','Kode'],['pola','Pola'],['memori','Memori'],['english','English'],['belajar','Belajar'],['harian','Harian']].forEach(([id,n])=>{const b=el('button',$('nav'),n);b.onclick=()=>{document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==id));[...$('nav').children].forEach(c=>c.classList.toggle('on',c==b));if(id=='harian')daily()};if(id=='catur')setTimeout(()=>b.click())});
+/* papan */
+const GL={p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚'};
+function draw(box,g,flip,sel,last,click){box.innerHTML='';const b=g.board(),tg=sel?g.moves({square:sel,verbose:true}).map(m=>m.to):[];
+for(let i=0;i<64;i++){const j=flip?63-i:i,r=j>>3,f=j%8,s='abcdefgh'[f]+(8-r),p=b[r][f],d=el('div',box);d.className='sq '+((r+f)%2?'d':'l')+(s==sel?' sel':'')+(tg.includes(s)?' mv':'')+(last&&(s==last.from||s==last.to)?' last':'');if(p){const x=el('span',d,GL[p.type]+'︎');x.className=p.color}d.onclick=()=>click(s)}}
+/* catur */
+let g=new Chess(),sel=null,me='w',eng=null,busy=false,hinting=false,last=null,gen=0;
+function engine(){if(eng)eng.terminate();try{eng=new Worker('stockfish.js')}catch(e){$('cst').textContent='Engine gagal dimuat.';return}
+eng.onerror=()=>$('cst').textContent='Engine gagal dimuat. Muat ulang halaman.';
+eng.onmessage=e=>{const m=String(e.data).match(/^bestmove (\w\d)(\w\d)(\w)?/);if(!m)return;busy=false;
+if(hinting){hinting=false;sel=m[1];cdraw();$('cst').textContent='Saran: '+m[1]+' → '+m[2];return}
+last=g.move({from:m[1],to:m[2],promotion:m[3]||'q'});cdraw();status()};eng.postMessage('uci')}
+function ask(skill,depth){busy=true;eng.postMessage('setoption name Skill Level value '+skill);eng.postMessage('position fen '+g.fen());eng.postMessage(depth?'go depth '+depth:'go movetime 3000')}
+function status(){let t=g.turn()==me?'Giliranmu.':'Engine berpikir…';if(g.in_check())t='Skak! '+t;if(g.game_over()){t=g.in_checkmate()?(g.turn()==me?'Skakmat. Kamu kalah, coba lihat lagi langkahmu.':'Skakmat. Kamu menang!'):'Seri.';}$('cst').textContent=t;$('pgn').textContent=g.pgn()}
+function reply(){status();if(!g.game_over()&&g.turn()!=me){const[s,d]=$('lvl').value.split(',').map(Number);ask(s,d)}}
+function cdraw(){render(s=>{if(busy||g.turn()!=me)return;const m=sel&&g.move({from:sel,to:s,promotion:'q'});if(m){last=m;sel=null;cdraw();reply()}else{const p=g.get(s);sel=p&&p.color==me?s:null;cdraw()}})}
+let pick=()=>{},use3=false;
+function render(click){pick=click;$('bd').style.display=use3?'none':'';$('c3').style.display=use3?'':'none';use3?draw3():draw($('bd'),g,me=='b',sel,last,click)}
+function start(){g=new Chess();me=$('side').value;sel=last=null;busy=hinting=false;engine();cdraw();reply()}
+$('new').onclick=start;$('side').onchange=start;
+$('undo').onclick=()=>{if(busy)return;g.undo();if(g.turn()!=me)g.undo();sel=last=null;cdraw();reply()};
+$('hint').onclick=()=>{if(!busy&&!g.game_over()&&g.turn()==me){hinting=true;ask(20,0);$('cst').textContent='Mencari saran…'}};
+start();
+/* gambit */
+const O=[
+['Gambit Menteri','w','d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3','Korbankan pion c untuk menguasai pusat. Andalan banyak juara dunia, termasuk dipakai Carlsen.'],
+['Marshall Attack (hitam, level elite)','b','e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 O-O c3 d5 exd5 Nxd5 Nxe5 Nxe5 Rxe5 c6','Melawan Ruy Lopez: hitam memberi satu pion demi inisiatif dan serangan ke raja putih.'],
+['Catalan (gambit posisional, level elite)','w','d4 Nf6 c4 e6 g3 d5 Bg2 dxc4 Nf3 Be7 O-O O-O Qc2 a6','Putih membiarkan pion c4 diambil demi tekanan gajah di diagonal panjang.'],
+['Gambit Raja','w','e4 e5 f4 exf4 Nf3 g5 h4 g4 Ne5','Serangan tajam gaya klasik. Varian Kieseritzky; dipopulerkan para penyerang seperti Spassky.'],
+['Gambit Evans','w','e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Ba5 d4','Pion b dikorbankan demi tempo dan pusat. Pernah dipakai Kasparov.'],
+['Gambit Skotlandia','w','e4 e5 Nf3 Nc6 d4 exd4 Bc4 Nf6 e5 d5 Bb5 Ne4 Nxd4','Buka pusat lebih awal dan kembangkan perwira dengan cepat.'],
+['Gambit Smith-Morra','w','e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 d6 Bc4 e6 O-O','Melawan Sisilia: satu pion ditukar dengan lajur terbuka.'],
+['Gambit Danish','w','e4 e5 d4 exd4 c3 dxc3 Bc4 cxb2 Bxb2','Dua pion dikorbankan, kedua gajah membidik sayap raja.'],
+['Gambit Benko (hitam)','b','d4 Nf6 c4 c5 d5 b5 cxb5 a6 bxa6 Bxa6','Hitam memberi pion untuk tekanan jangka panjang di lajur a dan b.'],
+['Gambit Budapest (hitam)','b','d4 Nf6 c4 e5 dxe5 Ng4 Bf4 Nc6 Nf3 Bb4+ Nbd2 Qe7','Kejutan untuk Gambit Menteri: hitam segera menyerang pion e5.']];
+let og,oi,os=null,ol=null;
+O.forEach((o,i)=>el('option',$('gs'),o[0]).value=i);
+const cur=()=>O[$('gs').value],line=()=>cur()[2].split(' ');
+function gdraw(msg){const c=cur()[1];draw($('gbd'),og,c=='b',os,ol,gclick);const l=line();$('gst').textContent=(msg||'')+(oi>=l.length?' Selesai! Lanjutkan latihan atau pilih gambit lain.':$('quiz').checked?' Giliranmu, ingat langkahnya.':' Mainkan: '+l[oi])}
+function auto(){const l=line();while(oi<l.length&&og.turn()!=cur()[1])ol=og.move(l[oi++])}
+function greset(){og=new Chess();oi=0;os=ol=null;$('gdesc').textContent=cur()[3];auto();gdraw()}
+function gclick(s){if(oi>=line().length)return;const m=os&&og.move({from:os,to:s,promotion:'q'});if(m){if(m.san.replace(/[+#]/,'')==line()[oi].replace(/[+#]/,'')){ol=m;oi++;os=null;auto();gdraw('Benar.')}else{og.undo();os=null;gdraw('Bukan itu.')}}else{const p=og.get(s);os=p&&p.color==og.turn()?s:null;gdraw()}}
+$('gs').onchange=$('greset').onclick=greset;$('quiz').onchange=()=>gdraw();
+$('gshow').onclick=()=>{if(oi<line().length)gdraw('Jawaban: '+line()[oi]+'.')};greset();
+/* sudoku */
+const box=i=>(i/27|0)*3+(i%9/3|0),peers=[...Array(81)].map((_,i)=>[...Array(81).keys()].filter(j=>j!=i&&(j%9==i%9||(j/9|0)==(i/9|0)||box(j)==box(i))));
+const cand=(a,i)=>{let m=1022;for(const j of peers[i])m&=~(1<<a[j]);return m};
+const bits=m=>[1,2,3,4,5,6,7,8,9].filter(n=>m>>n&1);
+function solve(a,lim,rand){let bi=-1,bc=null;for(let i=0;i<81;i++)if(!a[i]){const c=bits(cand(a,i));if(!bc||c.length<bc.length){bi=i;bc=c;if(c.length<2)break}}if(bi<0){if(rand)rand.s=a.slice();return 1}if(rand)bc.sort(()=>Math.random()-.5);let n=0;for(const v of bc){a[bi]=v;n+=solve(a,lim-n,rand);if(n>=lim)break}a[bi]=0;return n}
+const units=[];for(let k=0;k<9;k++){const I=[...Array(81).keys()];units.push(I.filter(i=>i%9==k),I.filter(i=>(i/9|0)==k),I.filter(i=>box(i)==k))}
+function singles(p){const a=p.slice();let ch=true;while(ch){ch=false;for(let i=0;i<81;i++)if(!a[i]){const c=bits(cand(a,i));if(c.length==1){a[i]=c[0];ch=true}}for(const u of units)for(let n=1;n<10;n++){const w=u.filter(i=>!a[i]&&cand(a,i)>>n&1);if(w.length==1){a[w[0]]=n;ch=true}}}return a.every(x=>x)}
+function make(n){if(n){const r={};solve(Array(81).fill(0),1,r);const p=r.s.slice();let c=81;for(const i of [...Array(81).keys()].sort(()=>Math.random()-.5)){if(c<=n)break;const v=p[i];p[i]=0;if(singles(p))c--;else p[i]=v}return{p,s:r.s,hard:false}}let fallback;for(let t=0;t<40;t++){const r={};solve(Array(81).fill(0),1,r);const p=r.s.slice();for(const i of [...Array(81).keys()].sort(()=>Math.random()-.5)){const v=p[i];p[i]=0;if(solve(p.slice(),2)!=1)p[i]=v}fallback={p,s:r.s,hard:false};if(!singles(p))return{p,s:r.s,hard:true}}return fallback}
+let S,A,N,ss=-1,nm=false,t0,done,used;
+function sdraw(chk){const d=$('sd');d.innerHTML='';A.forEach((v,i)=>{const c=el('div',d);c.className=(S.p[i]?'fix':'usr')+(i==ss?' sel':'')+(chk&&v&&v!=S.s[i]?' err':'');if(v)c.textContent=v;else if(N[i].size)el('small',c,[...N[i]].sort().join(' '));c.onclick=()=>{ss=i;sdraw()}})}
+function put(n){if(ss<0||S.p[ss]||done)return;if(nm&&n){A[ss]=0;N[ss].has(n)?N[ss].delete(n):N[ss].add(n)}else{A[ss]=n;N[ss].clear()}sdraw();if(A.every((v,i)=>v==S.s[i])){done=true;const s=(Date.now()-t0)/1000|0;if(!used&&S.hard)best('sudoku',s,true);$('sst').textContent='Selesai dalam '+s+' detik!'}}
+function snew(){$('sst').textContent='Membuat puzzle…';setTimeout(()=>{S=make(+$('slv').value);A=S.p.slice();N=A.map(()=>new Set());ss=-1;done=used=false;t0=Date.now();sdraw();$('sst').textContent=S.p.filter(x=>x).length+' angka awal. Solusinya tunggal'+(S.hard?' dan butuh teknik lanjutan (tidak cukup angka tunggal).':'.')},30)}
+for(let n=1;n<=9;n++)el('button',$('pad'),n).onclick=()=>put(n);el('button',$('pad'),'Hapus').onclick=()=>put(0);
+$('snew').onclick=$('slv').onchange=snew;$('notes').onclick=e=>{nm=!nm;e.target.textContent='Catatan: '+(nm?'hidup':'mati');e.target.classList.toggle('on',nm)};$('schk').onclick=()=>sdraw(true);
+$('shint').onclick=()=>{if(done)return;let i=ss>=0&&A[ss]!=S.s[ss]?ss:A.findIndex((v,i)=>v!=S.s[i]);used=true;ss=i;const k=nm;nm=false;put(S.s[i]);nm=k};
+setInterval(()=>{if(S&&!done){const s=(Date.now()-t0)/1000|0;$('stime').textContent=(s/60|0)+':'+String(s%60).padStart(2,'0')}},1000);snew();
+document.addEventListener('keydown',e=>{if($('sudoku').classList.contains('on')){if(/^[1-9]$/.test(e.key))put(+e.key);if(e.key=='Backspace')put(0)}if($('memori').classList.contains('on')){if(e.key=='a')$('np').click();if(e.key=='l')$('nh').click()}});
+/* kode */
+let code,tries,kover;
+function knew(){code=[...'0123456789'].sort(()=>Math.random()-.5).slice(0,5).join('');tries=0;kover=false;$('klog').innerHTML=''}
+$('knew').onclick=knew;$('kf').onsubmit=e=>{e.preventDefault();const v=$('ki').value;if(kover)return;if(!/^\d{5}$/.test(v)||new Set(v).size<5){el('div',$('klog'),'Masukkan 5 angka yang berbeda.');return}tries++;let b=0,w=0;[...v].forEach((c,i)=>code[i]==c?b++:code.includes(c)&&w++);el('div',$('klog'),tries+'. '+v+'  '+'●'.repeat(b)+'○'.repeat(w)+(b+w?'':'tidak ada'));if(b==5){kover=true;best('kode',tries,true);el('b',$('klog'),'Terpecahkan!')}else if(tries==8){kover=true;el('b',$('klog'),'Habis. Kodenya '+code)}$('ki').value=''};knew();
+/* pola */
+let lv=1,ans,why,streak=0;
+function pgen(){const a=R(7)+2,b=R(5)+2,s=[];let k=R(Math.min(lv,7));const n=7;
+for(let i=0;i<n;i++){if(k==0){s.push(a+b*i);why='tambah '+b}else if(k==1){s.push(a*b**i);why='kali '+b}else if(k==2){s.push(a+b*i*(i+1)/2);why='selisihnya naik '+b+' setiap langkah'}else if(k==3){s.push(i<2?[a,b][i]:s[i-1]+s[i-2]);why='jumlah dua angka sebelumnya'}else if(k==4){s.push(i%2?b*2**(i>>1):a+3*(i>>1));why='dua deret berselang-seling'}else if(k==5){s.push(i?(i%2?s[i-1]*2:s[i-1]-b):a+b);why='bergantian: kali 2, lalu kurang '+b}else{s.push((i+a)**2-(i%2?1:-1)*b);why='kuadrat, lalu bergantian dikurangi dan ditambah '+b}}
+ans=s.pop();$('pq').textContent=s.join(', ')+', ?'}
+$('pf').onsubmit=e=>{e.preventDefault();if($('pi').value.trim()=='')return;const ok=Number($('pi').value)===ans;streak=ok?streak+1:0;best('pola',streak);$('pst').className=ok?'good':'bad';$('pst').textContent=(ok?'Benar':'Salah, jawabannya '+ans)+' ('+why+'). Beruntun: '+streak;lv=Math.max(1,Math.min(7,lv+(ok?1:-1)));$('pi').value='';pgen()};pgen();
+/* n-back */
+const cells=[...Array(9)].map(()=>el('div',$('ng')));let nn=2,seq,step,timer,pp,ph,score,total;
+$('nstart').onclick=()=>{clearInterval(timer);seq=[];step=0;score=total=0;pp=ph=false;$('ninfo').textContent='N = '+nn;$('nst').textContent='';tick();timer=setInterval(tick,2800)};
+function judge(){if(step<=nn)return;const c=seq[step-1],o=seq[step-1-nn];for(const[m,p]of[[c[0]==o[0],pp],[c[1]==o[1],ph]]){if(m||p){total++;if(m&&p)score++}}}
+function tick(){if(step){judge()}if(step==20+nn){clearInterval(timer);timer=null;const pc=total?Math.round(score/total*100):0;best('nback',nn+(pc>=80?0:-1));$('nst').textContent='Akurasi '+pc+'%. ';if(pc>=80)nn++;else if(pc<50&&nn>1)nn--;$('nst').textContent+='Ronde berikutnya N = '+nn;return}
+pp=ph=false;const o=seq[step-nn],c=[o&&Math.random()<.3?o[0]:R(9),o&&Math.random()<.3?o[1]:'BDKMRSTL'[R(8)]];seq.push(c);step++;cells.forEach(x=>x.className='');$('nl').textContent=' ';setTimeout(()=>{cells[c[0]].className='lit';$('nl').textContent=c[1]},200)}
+$('np').onclick=()=>pp=true;$('nh').onclick=()=>ph=true;
+/* belajar */
+const Q={Coding:[['x = [1,2,3]\ny = x\ny.append(4)\nprint(len(x))',['3','4','Error'],1,'y dan x menunjuk list yang sama.'],['print(7 // 2 + 7 % 2)',['4','4.5','3'],0,'7//2 = 3, 7%2 = 1.'],['Kompleksitas binary search?',['O(n)','O(log n)','O(n log n)'],1,'Ruang pencarian dibagi dua tiap langkah.'],['def f(n):\n  return 1 if n<2 else n*f(n-1)\nprint(f(4))',['10','24','Error'],1,'4×3×2×1.'],['print("abc"[::-1])',['abc','cba','c'],1,'Langkah -1 membalik string.'],['Di x86-64, register penampung nilai balik fungsi?',['rax','rsp','rip'],0,'Konvensi System V memakai rax.'],
+['print(list(range(2,10,3)))',['[2, 5, 8]','[2, 5, 8, 11]','[3, 6, 9]'],0,'Mulai 2, langkah 3, berhenti sebelum 10.'],
+['a = "5" + "3"\nprint(a)',['8','53','Error'],1,'String digabung, bukan dijumlah.'],
+['print(bool([]), bool([0]))',['False False','False True','True True'],1,'List kosong False, list berisi True.'],
+['d = {"a":1}\nprint(d.get("b", 0))',['0','None','Error'],0,'get memakai nilai default.'],
+['x = 10\ndef f():\n  x = 5\nf()\nprint(x)',['5','10','Error'],1,'x di dalam fungsi bersifat lokal.'],
+['print([n*n for n in range(4) if n%2])',['[1, 9]','[0, 4]','[1, 4, 9]'],0,'Hanya n ganjil: 1 dan 3.'],
+['Struktur data LIFO?',['Queue','Stack','Tree'],1,'Yang terakhir masuk keluar pertama.'],
+['Struktur data FIFO?',['Queue','Stack','Heap'],0,'Yang pertama masuk keluar pertama.'],
+['Biner 1011 dalam desimal?',['9','11','13'],1,'8+2+1.'],
+['Heksadesimal 0x2F dalam desimal?',['47','32','215'],0,'2×16+15.'],
+['mov rax, 7\nadd rax, 5\nshl rax, 1\n; rax = ?',['12','24','19'],1,'12 digeser kiri 1 sama dengan dikali 2.'],
+['xor rax, rax menghasilkan?',['rax = 0','rax = 1','rax tetap'],0,'Nilai di-XOR dengan dirinya jadi nol.']]};
+let sj='Matematika';
+function learn(){const d=$('lq');d.innerHTML='';let q;if(sj=='Matematika'){const a=R(80)+12,b=R(8)+3,c=R(50)+5,t=R(3);let s,r,h;if(t==0){s=a+' × '+b+' − '+c+' = ?';r=a*b-c;h=a+'×'+b+' = '+a*b}else if(t==1){const x=R(20)+2;s=b+'x + '+c+' = '+(b*x+c)+', x = ?';r=x;h='Kurangi '+c+', lalu bagi '+b}else{const p=[10,20,25,50,75][R(5)],n=(R(30)+2)*20;s=p+'% dari '+n+' = ?';r=n*p/100;h=n+' × '+p+'/100'}q=[s,[r,r+b,r-(R(5)+1)].sort(()=>Math.random()-.5),null,h];q[2]=q[1].indexOf(r)}else q=Q[sj][R(Q[sj].length)];
+el('pre',d,q[0]);const row=el('div',d);row.className='row';const out=el('p',d);let ok=false;q[1].forEach((o,i)=>el('button',row,o).onclick=()=>{if(ok)return;if(i==q[2]){ok=true;out.className='good';out.textContent='Benar. '+q[3];el('button',d,'Soal berikutnya').onclick=learn}else{out.className='bad';out.textContent='Belum tepat, pikirkan lagi.'}})}
+['Matematika','Coding'].forEach(n=>{const b=el('button',$('subj'),n);if(n==sj)b.className='on';b.onclick=()=>{sj=n;[...$('subj').children].forEach(c=>c.classList.toggle('on',c==b));learn()}});learn();
+/* harian */
+function daily(){const k=new Date().toLocaleDateString('sv'),log=store('log')||{},t=log[k]||{};const h=$('hab');h.innerHTML='';['Tidur 7-9 jam','Olahraga 30 menit','Asah otak 20-30 menit','Belajar hal sulit 30 menit'].forEach((n,i)=>{const l=el('label',h);l.style.display='block';const c=el('input',l);c.type='checkbox';c.checked=!!t[i];l.append(' '+n);c.onchange=()=>{t[i]=c.checked;log[k]=t;store('log',log);daily()}});
+const d=new Date();let s=0;const has=x=>Object.values(log[x.toLocaleDateString('sv')]||{}).some(v=>v);if(!has(d))d.setDate(d.getDate()-1);while(has(d)){s++;d.setDate(d.getDate()-1)}$('streak').textContent='Beruntun: '+s+' hari';
+const f=(k,u)=>store(k)==null?'–':store(k)+u;$('best').innerText='Sudoku sulit tercepat (tanpa bantuan): '+f('sudoku',' detik')+'\nKode tersedikit tebakan: '+f('kode','')+'\nPola beruntun: '+f('pola','')+'\nN-back tertinggi: '+f('nback','')}
+</script><script src="three-ui.js"></script>
+<script src="english.js"></script>
+<script src="analysis.js"></script>
+</body></html>
