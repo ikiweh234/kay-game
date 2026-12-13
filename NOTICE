@@ -1,0 +1,16 @@
+Benteng Logika
+Hak cipta (C) 2026 iki.
+
+Kode aplikasi ini (semua berkas selain yang tercantum di bawah) dilisensikan di bawah
+GNU General Public License versi 3 atau yang lebih baru (GPL-3.0-or-later). Teksnya ada di berkas LICENSE.
+Lisensi ini dipilih karena aplikasi membundel Stockfish (GPL v3). Siapa pun yang membagikan aplikasi ini
+harus menyertakan LICENSE, NOTICE, dan sumber kodenya.
+
+Komponen pihak ketiga (semuanya kompatibel dengan GPL v3):
+- stockfish.js: Stockfish 10, GPL v3. Teks lisensi: LICENSE-stockfish.txt.
+- chess.js 0.10.3: BSD 2-Clause, Jeff Hlywa. Pemberitahuan lisensi ada di kepala chess.js.
+- Three.js r128: MIT, Three.js Authors. vendor/LICENSE-three.txt.
+- Font Sora, Bricolage Grotesque, Figtree (subset latin): SIL Open Font License 1.1. vendor/LICENSE-fonts-OFL.txt.
+
+Catatan: ini bukan nasihat hukum. Jika aplikasi akan didistribusikan luas, atau Anda ingin lisensi lain,
+tinjau ulang dengan ahli hukum.

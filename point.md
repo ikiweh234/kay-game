@@ -1,4 +1,4 @@
-# Benteng Logika: catatan serah terima (v21)
+# Benteng Logika: catatan serah terima (v27)
 
 ## Tujuan pemilik proyek
 Game asah otak yang benar-benar menantang (strategi dan pola), ditambah belajar bahasa Inggris, dengan tampilan 3D yang menarik. Bahasa antarmuka: Indonesia.
@@ -16,10 +16,12 @@ https://claude.ai/artifact/VUS7yncHNhQfiMXo62TTBP (privat, hanya pemilik, kecual
 | themes.js | Tema papan bersama |
 | chess.js | Library chess.js 0.10.3 |
 | stockfish.js, LICENSE-stockfish.txt | Engine Stockfish 10 versi JavaScript (GPL), lisensi wajib disertakan |
-| math.js, pola.js | Generator soal matematika dan pola |
+| math.js, pola.js | Generator soal matematika (`MG`: 21 jenis, 3 tingkat, pemeriksa jawaban `MG.ok`) dan pola |
 | tower3d.js | Benteng 3D di beranda (three.js) |
 | app.js | Inti: catur, gambit, sudoku, pemecah kode, pola, dual n-back, belajar, catatan harian. Mendefinisikan global `$`, `el`, `R`, `store`, `g`, `S`, `A`, `N`, `put`, `sdraw`, `sm`, dan lainnya |
-| soal.js | Soal coding tambahan (menambah `Q.Coding`) |
+| soal.js, soal2.js, soal3.js | Soal coding tambahan (menambah `Q.Coding`; soal2.js memakai format `K(soal, benar, [salah], penjelasan)`, urutan pilihan diacak saat tampil) |
+| latihan.js | Hitung balok (total, tampak atas, tampak depan; 3 level) dan Latihan fokus (Go/No-Go, Flanker; 3 level). Memakai `window.rotasiLib` dari games.js |
+| belajar.js | Halaman Belajar: tingkat, filter topik/bahasa/jenis, antrean tanpa ulang, petunjuk bertahap, beruntun dan skor tersimpan, daftar soal salah (`bl_mrun`, `bl_mbest`, `bl_mstat`, `bl_cstat`, `bl_cwrong`) |
 | three-ui.js | Papan catur 3D dan latar 3D |
 | suara.js | Suara English studio (`BLSpeak`): pilih suara, kecepatan, panduan cara baca |
 | english.js | English studio: kosakata, grammar, dikte, bacaan |
@@ -28,27 +30,35 @@ https://claude.ai/artifact/VUS7yncHNhQfiMXo62TTBP (privat, hanya pemilik, kecual
 | ui.js | Beranda, menu bawah, misi harian (benteng 4 lantai), navigasi `#hash`, transisi halaman |
 | extra.js | Pengaturan (warna aplikasi, suara, getar), ekspor/impor cadangan, unduh PGN, Sudoku: urungkan, catatan otomatis, jeda; daftar service worker |
 | puzzles.js | 5 FEN latihan skakmat 1 langkah (dipakai tes dan extra2.js) |
+| progres.js | Ringkasan progres semua game (akurasi, tren, reaksi, rekor) di dialog ★. Dipanggil extra2.js lewat `window.blProgres(dlg)`, hanya membaca localStorage |
 | extra2.js | Contoh interaktif, XP dan pencapaian, Puzzle hari ini, Petunjuk teknik sudoku, jam catur, latihan taktik |
 | extra3.js | Latihan endgame dan `advancedHint` (pasangan kandidat, pointing pair) |
 | sw.js | Service worker: jaringan dulu, cache saat offline. Naikkan nama cache (`C`) setiap rilis |
 | manifest.webmanifest, icon.svg | PWA |
 | tests/test.js | `node tests/test.js` |
 
-Dari CDN: Three.js r128 (cdnjs), font Bricolage Grotesque, Figtree, dan Sora (Google Fonts). Font tidak ikut di-cache offline; three.js di-cache sebisanya.
+Tanpa CDN (v28): Three.js r128 (MIT) dan font Bricolage Grotesque, Figtree, Sora (subset latin, SIL OFL) disimpan di `vendor/` dan `fonts.css`, semuanya terdaftar di `sw.js`. Berkas lisensinya ada di `vendor/LICENSE-*.txt`. `node tests/test.js` gagal jika ada berkas aplikasi yang belum terdaftar di `sw.js`, atau `index.html` merujuk sumber luar.
 
-Urutan skrip di index.html penting: themes, chess, math, pola, three.js, tower3d, app, soal, three-ui, suara, english, analysis, games, ui, extra, puzzles, extra2, extra3. Berkas extra* memakai variabel global dari app.js.
+Urutan skrip di index.html penting: themes, chess, math, pola, three.js, tower3d, app, soal, soal2, belajar, three-ui, suara, english, analysis, games, latihan, ui, extra, puzzles, progres, extra2, extra3. Berkas extra* memakai variabel global dari app.js.
 
 ## Menjalankan di komputer
 Di folder proyek: `python3 -m http.server 8000`, lalu buka http://localhost:8000. Jangan dibuka dengan klik dua kali karena engine (Web Worker) bisa gagal.
 
 ## Fitur
 - Catur: 5 level, pilih warna, batal, petunjuk, 3D/2D, simpan otomatis, analisis 3 kesalahan terbesar, unduh PGN, jam catur (hanya jam pemain yang berjalan, bukan saat engine berpikir), latihan skakmat 1 langkah, latihan endgame
-- Gambit: 10 pembukaan plus 12 cabang balasan (22 latihan), mode hafalan
+- Gambit: 16 pembukaan plus 12 cabang balasan (28 latihan), semua langkah diuji legal oleh tes, mode hafalan
 - Tema papan (7 pilihan, bawaan Marun kastel) dan warna aplikasi (6 pilihan, bawaan Marun kastel), tersimpan
 - Sudoku: 3 tingkat, solusi tunggal, catatan 3x3, 3 nyawa, sorotan, urungkan (tidak mengembalikan nyawa, sengaja), catatan otomatis, jeda, petunjuk teknik, Puzzle hari ini (benih tanggal UTC, sama untuk semua pemain; waktunya tidak dihitung sebagai rekor)
-- Pemecah kode, pola adaptif, dual n-back adaptif, rotasi balok, Stroop, Hanoi, puzzle geser
-- English: 133 kata, 8 topik grammar, kalimat dikte/susun, bacaan, suara dan panduan cara baca
-- Belajar: matematika (11 jenis) dan coding (26 soal)
+- Pemecah kode, pola adaptif, dual n-back adaptif, puzzle geser
+- Rotasi balok: 4 level (4/6/8/10 balok; level 1 memutar satu sumbu yang dipilih acak tiap soal, level 2 ke atas semua rotasi), komposisi pengecoh acak (cermin tidak selalu ada), batas waktu 30 detik opsional, statistik per level (`bl_rstat`)
+- Stroop: mode latihan 10 soal tanpa waktu, posisi tombol diacak tiap soal, pintasan keyboard 1-6, riwayat 20 putaran dengan jenis salah: terkecoh arti kata, terkecoh warna tulisan, lainnya, waktu habis (`bl_sstat`) dan waktu reaksi terbaik (`bl_stroopRT0..2`)
+- Hanoi: progres tersimpan (`bl_hsave`), rekor langkah per jumlah cakram (`bl_hsteps3..8`, selisih dari minimum tampil), urungkan, petunjuk langkah optimal dari posisi mana pun (`hnext`). Petunjuk menonaktifkan rekor dan pembukaan level
+- Geser: pengacakan terkontrol (jalan acak 26/30/26 langkah), langkah minimum dihitung dengan IDA* (`gsolve`, penanda `/*<solver>*/` dipakai tes), urungkan, petunjuk (menonaktifkan rekor), rekor langkah dan waktu (`bl_geser3..5`, `bl_geserT3..5`)
+- Hitung balok: rekor beruntun `bl_balok`, statistik `bl_bstat`. Fokus: riwayat `bl_fstat`, akurasi terbaik `bl_fgn` dan `bl_ffl`
+- Aksesibilitas: Rotasi bisa dioperasikan dengan keyboard (1-4 memilih, Tab ke gambar target lalu panah memutar, sebelum maupun sesudah menjawab); target dan pilihan punya deskripsi teks koordinat balok per lapisan untuk pembaca layar, Stroop punya tanda bantu simbol (`bl_stbantu`). Catatan jujur: Rotasi dan Hitung balok pada dasarnya visual; deskripsi koordinat membantu tetapi belum diuji dengan pembaca layar asli
+- Misi harian: tidak ada penghitung klik. Event `bl:act` (boleh membawa bobot: `new CustomEvent('bl:act',{detail:{w:2}})`) hanya ditembakkan untuk jawaban BENAR atau penyelesaian tanpa petunjuk: langkah catur nyata, langkah gambit benar, angka sudoku benar, kode terpecahkan (bobot 2), jawaban pola benar, ronde memori dengan akurasi minimal 50% (bobot 2), skakmat latihan taktik, soal English benar, soal Belajar dan Hitung balok benar, Rotasi benar, Stroop per 10 soal bila minimal 7 benar, Fokus bila akurasi minimal 70% (bobot 2), Hanoi (4 cakram ke atas, tanpa petunjuk) dan Geser (tanpa petunjuk) selesai. Satu lantai butuh bobot 5
+- English: 176 kata, 12 topik grammar, 2 bacaan tambahan, kalimat dikte/susun, bacaan, suara dan panduan cara baca
+- Belajar: matematika 21 jenis (Dasar, Menengah, Olimpiade; jawaban bisa negatif, desimal, pecahan), coding 119 soal (tebak output, cari bug, isi bagian kosong; filter bahasa dan jenis), daftar topik dan soal yang sering salah
 - Beranda: benteng 3D, misi harian 4 lantai (kunci `bl_mission`), XP dan pencapaian (tombol ★), pengaturan dan cadangan (tombol ⚙)
 - PWA: bisa dipasang dan jalan offline
 
@@ -68,3 +78,18 @@ Di folder proyek: `python3 -m http.server 8000`, lalu buka http://localhost:8000
 - Pion saat ini otomatis promosi jadi menteri
 - Uji langkah pembukaan baru dengan chess.js sebelum dipasang
 - Setiap rilis: naikkan nama cache di sw.js dan jalankan `node tests/test.js`
+
+- Urutan tab di app.js harus sama dengan urutan kunci `info` di ui.js (diuji oleh `node tests/test.js`). Halaman baru: tambah section di index.html, tab di app.js, `ic` dan `info` di ui.js
+
+## Catatan v29
+- Petunjuk Geser: `ghintsolve` mencoba IDA* optimal (batas 8e5 simpul). Jika gagal, `glayers` (metode lapis demi lapis, BFS kecil per tahap) selalu menemukan jalan, hanya tidak selalu terpendek. Pesan petunjuk menyebut "minimal" hanya untuk hasil optimal.
+- Cadangan: `bl_cad` = {s: pertama dibuka, t: cadangan terakhir, r: terakhir diingatkan}; tidak ikut diekspor. Banner pengingat muncul jika ada progres dan sudah lebih dari 14 hari tanpa cadangan (maksimal sekali per 3 hari). Kunci `bl_hsave`, `bl_geser`, `bl_sudo` ditulis aplikasi saat dibuka dan tidak dihitung sebagai progres.
+- Pengujian: `node tests/test.js` (logika, sw.js, solver) dan `npm install && node tests/smoke.js` (memuat semua skrip di jsdom dengan urutan index.html, menguji pengaturan, ekspor, dan pengingat). `npm test` menjalankan keduanya.
+- Belum dikerjakan: merapikan baris panjang dan ketergantungan urutan skrip (item 8), lisensi kode aplikasi (item 9).
+
+## Catatan v29
+- Cadangan: pengaturan menampilkan umur cadangan terakhir; banner pengingat muncul jika progres ada dan sudah lebih dari 14 hari tanpa cadangan (maksimal sekali per 3 hari). Kunci `bl_cad` tidak ikut diekspor.
+- Petunjuk Geser: `ghintsolve` mencoba solusi terpendek (IDA*, 8e5 simpul), lalu memakai `glayers` (lapis demi lapis, selalu ketemu, tidak selalu terpendek).
+- Lisensi: kode aplikasi GPL-3.0-or-later (`LICENSE`, `NOTICE`), kompatibel dengan Stockfish GPL v3, chess.js (BSD), Three.js (MIT), font (OFL). Bukan nasihat hukum.
+- Perawatan: `npm install`, lalu `npm test` (tes logika + uji asap jsdom yang memuat semua skrip sesuai urutan di index.html). `npm run format` merapikan kode dengan Prettier (stockfish.js, chess.js, vendor/ tidak disentuh). Pola tes yang memotong kode sumber bergantung pada format Prettier; jalankan `npm test` setelah memformat.
+- Urutan skrip di index.html tetap penting (global `$`, `el`, `store`, `Q` dari app.js dipakai skrip berikutnya). Memecahnya menjadi modul belum dilakukan.

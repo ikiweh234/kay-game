@@ -1,0 +1,5 @@
+node_modules
+vendor
+stockfish.js
+chess.js
+puzzles.js

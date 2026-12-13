@@ -8,8 +8,8 @@ const $ = (i) => document.getElementById(i),
   };
 const store = (k, v) => {
   try {
-    if (v === undefined) return JSON.parse(localStorage.getItem("bl_" + k));
-    localStorage.setItem("bl_" + k, JSON.stringify(v));
+    if (v === undefined) return JSON.parse(localStorage.getItem('bl_' + k));
+    localStorage.setItem('bl_' + k, JSON.stringify(v));
   } catch (e) {
     return null;
   }
@@ -20,49 +20,51 @@ const best = (k, v, low) => {
 };
 /* tab */
 [
-  ["catur", "Catur"],
-  ["gambit", "Gambit"],
-  ["sudoku", "Sudoku"],
-  ["kode", "Kode"],
-  ["pola", "Pola"],
-  ["memori", "Memori"],
-  ["english", "English"],
-  ["belajar", "Belajar"],
-  ["harian", "Harian"],
-  ["rotasi", "Rotasi"],
-  ["stroop", "Stroop"],
-  ["hanoi", "Hanoi"],
-  ["geser", "Geser"],
+  ['catur', 'Catur'],
+  ['gambit', 'Gambit'],
+  ['sudoku', 'Sudoku'],
+  ['kode', 'Kode'],
+  ['pola', 'Pola'],
+  ['memori', 'Memori'],
+  ['english', 'English'],
+  ['belajar', 'Belajar'],
+  ['harian', 'Harian'],
+  ['rotasi', 'Rotasi'],
+  ['stroop', 'Stroop'],
+  ['hanoi', 'Hanoi'],
+  ['geser', 'Geser'],
+  ['balok', 'Balok'],
+  ['fokus', 'Fokus'],
 ].forEach(([id, n]) => {
-  const b = el("button", $("nav"), n);
+  const b = el('button', $('nav'), n);
   b.onclick = () => {
-    document.querySelectorAll("section").forEach((s) => s.classList.toggle("on", s.id == id));
-    [...$("nav").children].forEach((c) => c.classList.toggle("on", c == b));
-    if (id == "harian") daily();
+    document.querySelectorAll('section').forEach((s) => s.classList.toggle('on', s.id == id));
+    [...$('nav').children].forEach((c) => c.classList.toggle('on', c == b));
+    if (id == 'harian') daily();
   };
-  if (id == "catur") setTimeout(() => b.click());
+  if (id == 'catur') setTimeout(() => b.click());
 });
 /* papan */
-const GL = { p: "♟", n: "♞", b: "♝", r: "♜", q: "♛", k: "♚" };
+const GL = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' };
 function draw(box, g, flip, sel, last, click) {
-  box.innerHTML = "";
+  box.innerHTML = '';
   const b = g.board(),
     tg = sel ? g.moves({ square: sel, verbose: true }).map((m) => m.to) : [];
   for (let i = 0; i < 64; i++) {
     const j = flip ? 63 - i : i,
       r = j >> 3,
       f = j % 8,
-      s = "abcdefgh"[f] + (8 - r),
+      s = 'abcdefgh'[f] + (8 - r),
       p = b[r][f],
-      d = el("div", box);
+      d = el('div', box);
     d.className =
-      "sq " +
-      ((r + f) % 2 ? "d" : "l") +
-      (s == sel ? " sel" : "") +
-      (tg.includes(s) ? " mv" : "") +
-      (last && (s == last.from || s == last.to) ? " last" : "");
+      'sq ' +
+      ((r + f) % 2 ? 'd' : 'l') +
+      (s == sel ? ' sel' : '') +
+      (tg.includes(s) ? ' mv' : '') +
+      (last && (s == last.from || s == last.to) ? ' last' : '');
     if (p) {
-      const x = el("span", d, GL[p.type] + "︎");
+      const x = el('span', d, GL[p.type] + '︎');
       x.className = p.color;
     }
     d.onclick = () => click(s);
@@ -71,7 +73,7 @@ function draw(box, g, flip, sel, last, click) {
 /* catur */
 let g = new Chess(),
   sel = null,
-  me = "w",
+  me = 'w',
   eng = null,
   busy = false,
   hinting = false,
@@ -80,12 +82,12 @@ let g = new Chess(),
 function engine() {
   if (eng) eng.terminate();
   try {
-    eng = new Worker("stockfish.js");
+    eng = new Worker('stockfish.js');
   } catch (e) {
-    $("cst").textContent = "Engine gagal dimuat.";
+    $('cst').textContent = 'Engine gagal dimuat.';
     return;
   }
-  eng.onerror = () => ($("cst").textContent = "Engine gagal dimuat. Muat ulang halaman.");
+  eng.onerror = () => ($('cst').textContent = 'Engine gagal dimuat. Muat ulang halaman.');
   eng.onmessage = (e) => {
     const m = String(e.data).match(/^bestmove (\w\d)(\w\d)(\w)?/);
     if (!m) return;
@@ -94,48 +96,49 @@ function engine() {
       hinting = false;
       sel = m[1];
       cdraw();
-      $("cst").textContent = "Saran: " + m[1] + " → " + m[2];
+      $('cst').textContent = 'Saran: ' + m[1] + ' → ' + m[2];
       return;
     }
-    last = g.move({ from: m[1], to: m[2], promotion: m[3] || "q" });
+    last = g.move({ from: m[1], to: m[2], promotion: m[3] || 'q' });
     cdraw();
     status();
   };
-  eng.postMessage("uci");
+  eng.postMessage('uci');
 }
 function ask(skill, depth) {
   busy = true;
-  eng.postMessage("setoption name Skill Level value " + skill);
-  eng.postMessage("position fen " + g.fen());
-  eng.postMessage(depth ? "go depth " + depth : "go movetime 3000");
+  eng.postMessage('setoption name Skill Level value ' + skill);
+  eng.postMessage('position fen ' + g.fen());
+  eng.postMessage(depth ? 'go depth ' + depth : 'go movetime 3000');
 }
 function status() {
-  let t = g.turn() == me ? "Giliranmu." : "Engine berpikir…";
-  if (g.in_check()) t = "Skak! " + t;
+  let t = g.turn() == me ? 'Giliranmu.' : 'Engine berpikir…';
+  if (g.in_check()) t = 'Skak! ' + t;
   if (g.game_over()) {
     t = g.in_checkmate()
       ? g.turn() == me
-        ? "Skakmat. Kamu kalah, coba lihat lagi langkahmu."
-        : "Skakmat. Kamu menang!"
-      : "Seri.";
+        ? 'Skakmat. Kamu kalah, coba lihat lagi langkahmu.'
+        : 'Skakmat. Kamu menang!'
+      : 'Seri.';
   }
-  $("cst").textContent = t;
-  $("pgn").textContent = g.pgn();
+  $('cst').textContent = t;
+  $('pgn').textContent = g.pgn();
 }
 function reply() {
   status();
   if (!g.game_over() && g.turn() != me) {
-    const [s, d] = $("lvl").value.split(",").map(Number);
+    const [s, d] = $('lvl').value.split(',').map(Number);
     ask(s, d);
   }
 }
 function cdraw() {
   render((s) => {
     if (busy || g.turn() != me) return;
-    const m = sel && g.move({ from: sel, to: s, promotion: "q" });
+    const m = sel && g.move({ from: sel, to: s, promotion: 'q' });
     if (m) {
       last = m;
       sel = null;
+      document.dispatchEvent(new Event('bl:act'));
       cdraw();
       reply();
     } else {
@@ -149,22 +152,22 @@ let pick = () => {},
   use3 = false;
 function render(click) {
   pick = click;
-  $("bd").style.display = use3 ? "none" : "";
-  $("c3").style.display = use3 ? "" : "none";
-  use3 ? draw3() : draw($("bd"), g, me == "b", sel, last, click);
+  $('bd').style.display = use3 ? 'none' : '';
+  $('c3').style.display = use3 ? '' : 'none';
+  use3 ? draw3() : draw($('bd'), g, me == 'b', sel, last, click);
 }
 function start() {
   g = new Chess();
-  me = $("side").value;
+  me = $('side').value;
   sel = last = null;
   busy = hinting = false;
   engine();
   cdraw();
   reply();
 }
-$("new").onclick = start;
-$("side").onchange = start;
-$("undo").onclick = () => {
+$('new').onclick = start;
+$('side').onchange = start;
+$('undo').onclick = () => {
   if (busy) return;
   g.undo();
   if (g.turn() != me) g.undo();
@@ -172,170 +175,201 @@ $("undo").onclick = () => {
   cdraw();
   reply();
 };
-$("hint").onclick = () => {
+$('hint').onclick = () => {
   if (!busy && !g.game_over() && g.turn() == me) {
     hinting = true;
     ask(20, 0);
-    $("cst").textContent = "Mencari saran…";
+    $('cst').textContent = 'Mencari saran…';
   }
 };
 start();
 /* gambit */
 const O = [
   [
-    "Gambit Menteri",
-    "w",
-    "d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3",
-    "Korbankan pion c untuk menguasai pusat. Andalan banyak juara dunia, termasuk dipakai Carlsen.",
+    'Gambit Menteri',
+    'w',
+    'd4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3',
+    'Korbankan pion c untuk menguasai pusat. Andalan banyak juara dunia, termasuk dipakai Carlsen.',
   ],
   [
-    "Marshall Attack (hitam, level elite)",
-    "b",
-    "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 O-O c3 d5 exd5 Nxd5 Nxe5 Nxe5 Rxe5 c6",
-    "Melawan Ruy Lopez: hitam memberi satu pion demi inisiatif dan serangan ke raja putih.",
+    'Marshall Attack (hitam, level elite)',
+    'b',
+    'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 O-O c3 d5 exd5 Nxd5 Nxe5 Nxe5 Rxe5 c6',
+    'Melawan Ruy Lopez: hitam memberi satu pion demi inisiatif dan serangan ke raja putih.',
   ],
   [
-    "Catalan (gambit posisional, level elite)",
-    "w",
-    "d4 Nf6 c4 e6 g3 d5 Bg2 dxc4 Nf3 Be7 O-O O-O Qc2 a6",
-    "Putih membiarkan pion c4 diambil demi tekanan gajah di diagonal panjang.",
+    'Catalan (gambit posisional, level elite)',
+    'w',
+    'd4 Nf6 c4 e6 g3 d5 Bg2 dxc4 Nf3 Be7 O-O O-O Qc2 a6',
+    'Putih membiarkan pion c4 diambil demi tekanan gajah di diagonal panjang.',
   ],
   [
-    "Gambit Raja",
-    "w",
-    "e4 e5 f4 exf4 Nf3 g5 h4 g4 Ne5",
-    "Serangan tajam gaya klasik. Varian Kieseritzky; dipopulerkan para penyerang seperti Spassky.",
+    'Gambit Raja',
+    'w',
+    'e4 e5 f4 exf4 Nf3 g5 h4 g4 Ne5',
+    'Serangan tajam gaya klasik. Varian Kieseritzky; dipopulerkan para penyerang seperti Spassky.',
   ],
   [
-    "Gambit Evans",
-    "w",
-    "e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Ba5 d4",
-    "Pion b dikorbankan demi tempo dan pusat. Pernah dipakai Kasparov.",
+    'Gambit Evans',
+    'w',
+    'e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Ba5 d4',
+    'Pion b dikorbankan demi tempo dan pusat. Pernah dipakai Kasparov.',
   ],
   [
-    "Gambit Skotlandia",
-    "w",
-    "e4 e5 Nf3 Nc6 d4 exd4 Bc4 Nf6 e5 d5 Bb5 Ne4 Nxd4",
-    "Buka pusat lebih awal dan kembangkan perwira dengan cepat.",
+    'Gambit Skotlandia',
+    'w',
+    'e4 e5 Nf3 Nc6 d4 exd4 Bc4 Nf6 e5 d5 Bb5 Ne4 Nxd4',
+    'Buka pusat lebih awal dan kembangkan perwira dengan cepat.',
   ],
   [
-    "Gambit Smith-Morra",
-    "w",
-    "e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 d6 Bc4 e6 O-O",
-    "Melawan Sisilia: satu pion ditukar dengan lajur terbuka.",
+    'Gambit Smith-Morra',
+    'w',
+    'e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 d6 Bc4 e6 O-O',
+    'Melawan Sisilia: satu pion ditukar dengan lajur terbuka.',
   ],
   [
-    "Gambit Danish",
-    "w",
-    "e4 e5 d4 exd4 c3 dxc3 Bc4 cxb2 Bxb2",
-    "Dua pion dikorbankan, kedua gajah membidik sayap raja.",
+    'Gambit Danish',
+    'w',
+    'e4 e5 d4 exd4 c3 dxc3 Bc4 cxb2 Bxb2',
+    'Dua pion dikorbankan, kedua gajah membidik sayap raja.',
   ],
   [
-    "Gambit Benko (hitam)",
-    "b",
-    "d4 Nf6 c4 c5 d5 b5 cxb5 a6 bxa6 Bxa6",
-    "Hitam memberi pion untuk tekanan jangka panjang di lajur a dan b.",
+    'Gambit Benko (hitam)',
+    'b',
+    'd4 Nf6 c4 c5 d5 b5 cxb5 a6 bxa6 Bxa6',
+    'Hitam memberi pion untuk tekanan jangka panjang di lajur a dan b.',
   ],
   [
-    "Gambit Budapest (hitam)",
-    "b",
-    "d4 Nf6 c4 e5 dxe5 Ng4 Bf4 Nc6 Nf3 Bb4+ Nbd2 Qe7",
-    "Kejutan untuk Gambit Menteri: hitam segera menyerang pion e5.",
+    'Gambit Budapest (hitam)',
+    'b',
+    'd4 Nf6 c4 e5 dxe5 Ng4 Bf4 Nc6 Nf3 Bb4+ Nbd2 Qe7',
+    'Kejutan untuk Gambit Menteri: hitam segera menyerang pion e5.',
+  ],
+  [
+    'Gambit Blackmar-Diemer',
+    'w',
+    'd4 d5 e4 dxe4 Nc3 Nf6 f3 exf3 Nxf3 e6',
+    'Putih memberi pion e demi pengembangan cepat dan serangan ke sayap raja.',
+  ],
+  [
+    'Gambit Albin (hitam)',
+    'b',
+    'd4 d5 c4 e5 dxe5 d4 Nf3 Nc6 g3 Be6',
+    'Melawan Gambit Menteri: pion d4 hitam yang maju menyempitkan putih.',
+  ],
+  [
+    'Gambit Staunton',
+    'w',
+    'd4 f5 e4 fxe4 Nc3 Nf6 Bg5',
+    'Melawan pertahanan Belanda: putih memberi pion e untuk pengembangan cepat.',
+  ],
+  [
+    'Gambit Englund (hitam)',
+    'b',
+    'd4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2 Bc3 Bb4',
+    'Gambit berisiko: hitam mengejar pion b2 dan bisa terkena jebakan bila lengah.',
+  ],
+  [
+    'Gambit Halloween',
+    'w',
+    'e4 e5 Nf3 Nc6 Nc3 Nf6 Nxe5 Nxe5 d4 Ng6 e5 Ng8',
+    'Putih mengorbankan kuda demi pusat dan mengusir kuda hitam.',
+  ],
+  [
+    'Gambit Wina',
+    'w',
+    'e4 e5 Nc3 Nf6 f4 d5 fxe5 Nxe4 Nf3 Be7',
+    'Putih membuka lajur f, hitam membalas dengan serangan di pusat.',
   ],
 ];
 /* cabang balasan lawan */
 for (const [n, label, mv, desc] of [
   [
-    "Gambit Menteri",
-    "diterima",
-    "d4 d5 c4 dxc4 Nf3 Nf6 e3 e6 Bxc4 c5 O-O a6",
-    "Hitam mengambil pion. Jangan buru-buru merebutnya; kembangkan dulu, gajah akan mengambilnya kembali.",
+    'Gambit Menteri',
+    'diterima',
+    'd4 d5 c4 dxc4 Nf3 Nf6 e3 e6 Bxc4 c5 O-O a6',
+    'Hitam mengambil pion. Jangan buru-buru merebutnya; kembangkan dulu, gajah akan mengambilnya kembali.',
   ],
   [
-    "Gambit Menteri",
-    "pertahanan Slav",
-    "d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 a4 Bf5 e3 e6 Bxc4",
-    "Hitam menopang d5 dengan pion c. a4 mencegah b5.",
+    'Gambit Menteri',
+    'pertahanan Slav',
+    'd4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 a4 Bf5 e3 e6 Bxc4',
+    'Hitam menopang d5 dengan pion c. a4 mencegah b5.',
   ],
   [
-    "Gambit Raja",
-    "ditolak",
-    "e4 e5 f4 Bc5 Nf3 d6 Nc3 Nf6 Bc4",
-    "Hitam tidak mengambil pion. Awas, fxe5 yang terburu-buru bisa dihukum skak menteri di h4.",
+    'Gambit Raja',
+    'ditolak',
+    'e4 e5 f4 Bc5 Nf3 d6 Nc3 Nf6 Bc4',
+    'Hitam tidak mengambil pion. Awas, fxe5 yang terburu-buru bisa dihukum skak menteri di h4.',
   ],
   [
-    "Gambit Raja",
-    "balasan Falkbeer",
-    "e4 e5 f4 d5 exd5 e4 d3 Nf6",
-    "Hitam membalas dengan gambit. Serang pion e4 dengan d3.",
+    'Gambit Raja',
+    'balasan Falkbeer',
+    'e4 e5 f4 d5 exd5 e4 d3 Nf6',
+    'Hitam membalas dengan gambit. Serang pion e4 dengan d3.',
+  ],
+  ['Gambit Evans', 'ditolak', 'e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bb6 a4 a6 Nc3', 'Hitam mundur. a4 mengancam menjebak gajah.'],
+  [
+    'Gambit Skotlandia',
+    'lawan Bc5',
+    'e4 e5 Nf3 Nc6 d4 exd4 Bc4 Bc5 c3 Nf6',
+    'Hitam melindungi pion dengan gajah. c3 menantang pusat.',
   ],
   [
-    "Gambit Evans",
-    "ditolak",
-    "e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bb6 a4 a6 Nc3",
-    "Hitam mundur. a4 mengancam menjebak gajah.",
+    'Gambit Smith-Morra',
+    'ditolak',
+    'e4 c5 d4 cxd4 c3 Nf6 e5 Nd5 Nf3',
+    'Hitam menyerang e4. Majukan pion dan lanjutkan pengembangan.',
   ],
   [
-    "Gambit Skotlandia",
-    "lawan Bc5",
-    "e4 e5 Nf3 Nc6 d4 exd4 Bc4 Bc5 c3 Nf6",
-    "Hitam melindungi pion dengan gajah. c3 menantang pusat.",
+    'Gambit Danish',
+    'balasan d5',
+    'e4 e5 d4 exd4 c3 d5 exd5 Qxd5 cxd4',
+    'Balasan terpercaya hitam: langsung memukul pusat.',
   ],
   [
-    "Gambit Smith-Morra",
-    "ditolak",
-    "e4 c5 d4 cxd4 c3 Nf6 e5 Nd5 Nf3",
-    "Hitam menyerang e4. Majukan pion dan lanjutkan pengembangan.",
+    'Gambit Benko',
+    'putih menolak',
+    'd4 Nf6 c4 c5 d5 b5 Nf3 g6 cxb5 a6',
+    'Putih menunda mengambil pion. Siapkan gajah di g7.',
+  ],
+  ['Gambit Budapest', 'varian Bc5', 'd4 Nf6 c4 e5 dxe5 Ng4 Nf3 Bc5 e3 Nc6', 'Gajah ke c5 menekan f2.'],
+  [
+    'Marshall Attack',
+    'putih menghindar (a4)',
+    'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 O-O a4 Bb7',
+    'Banyak pemain putih menghindari Marshall. Cukup pertahankan b5 dengan gajah.',
   ],
   [
-    "Gambit Danish",
-    "balasan d5",
-    "e4 e5 d4 exd4 c3 d5 exd5 Qxd5 cxd4",
-    "Balasan terpercaya hitam: langsung memukul pusat.",
-  ],
-  [
-    "Gambit Benko",
-    "putih menolak",
-    "d4 Nf6 c4 c5 d5 b5 Nf3 g6 cxb5 a6",
-    "Putih menunda mengambil pion. Siapkan gajah di g7.",
-  ],
-  ["Gambit Budapest", "varian Bc5", "d4 Nf6 c4 e5 dxe5 Ng4 Nf3 Bc5 e3 Nc6", "Gajah ke c5 menekan f2."],
-  [
-    "Marshall Attack",
-    "putih menghindar (a4)",
-    "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 O-O a4 Bb7",
-    "Banyak pemain putih menghindari Marshall. Cukup pertahankan b5 dengan gajah.",
-  ],
-  [
-    "Catalan",
-    "hitam menahan diri",
-    "d4 Nf6 c4 e6 g3 d5 Bg2 Be7 Nf3 O-O O-O dxc4 Qc2 a6",
-    "Hitam baru mengambil pion setelah rokade.",
+    'Catalan',
+    'hitam menahan diri',
+    'd4 Nf6 c4 e6 g3 d5 Bg2 Be7 Nf3 O-O O-O dxc4 Qc2 a6',
+    'Hitam baru mengambil pion setelah rokade.',
   ],
 ]) {
   let i = O.findIndex((o) => o[0].startsWith(n));
   const c = O[i][1];
   while (O[i + 1] && O[i + 1][0].startsWith(n)) i++;
-  O.splice(i + 1, 0, [n + ": " + label, c, mv, desc]);
+  O.splice(i + 1, 0, [n + ': ' + label, c, mv, desc]);
 }
 let og,
   oi,
   os = null,
   ol = null;
-O.forEach((o, i) => (el("option", $("gs"), o[0]).value = i));
-const cur = () => O[$("gs").value],
-  line = () => cur()[2].split(" ");
+O.forEach((o, i) => (el('option', $('gs'), o[0]).value = i));
+const cur = () => O[$('gs').value],
+  line = () => cur()[2].split(' ');
 function gdraw(msg) {
   const c = cur()[1];
-  draw($("gbd"), og, c == "b", os, ol, gclick);
+  draw($('gbd'), og, c == 'b', os, ol, gclick);
   const l = line();
-  $("gst").textContent =
-    (msg || "") +
+  $('gst').textContent =
+    (msg || '') +
     (oi >= l.length
-      ? " Selesai! Lanjutkan latihan atau pilih gambit lain."
-      : $("quiz").checked
-        ? " Giliranmu, ingat langkahnya."
-        : " Mainkan: " + l[oi]);
+      ? ' Selesai! Lanjutkan latihan atau pilih gambit lain.'
+      : $('quiz').checked
+        ? ' Giliranmu, ingat langkahnya.'
+        : ' Mainkan: ' + l[oi]);
 }
 function auto() {
   const l = line();
@@ -345,24 +379,25 @@ function greset() {
   og = new Chess();
   oi = 0;
   os = ol = null;
-  $("gdesc").textContent = cur()[3];
+  $('gdesc').textContent = cur()[3];
   auto();
   gdraw();
 }
 function gclick(s) {
   if (oi >= line().length) return;
-  const m = os && og.move({ from: os, to: s, promotion: "q" });
+  const m = os && og.move({ from: os, to: s, promotion: 'q' });
   if (m) {
-    if (m.san.replace(/[+#]/, "") == line()[oi].replace(/[+#]/, "")) {
+    if (m.san.replace(/[+#]/, '') == line()[oi].replace(/[+#]/, '')) {
       ol = m;
       oi++;
       os = null;
       auto();
-      gdraw("Benar.");
+      document.dispatchEvent(new Event('bl:act'));
+      gdraw('Benar.');
     } else {
       og.undo();
       os = null;
-      gdraw("Bukan itu.");
+      gdraw('Bukan itu.');
     }
   } else {
     const p = og.get(s);
@@ -370,10 +405,10 @@ function gclick(s) {
     gdraw();
   }
 }
-$("gs").onchange = $("greset").onclick = greset;
-$("quiz").onchange = () => gdraw();
-$("gshow").onclick = () => {
-  if (oi < line().length) gdraw("Jawaban: " + line()[oi] + ".");
+$('gs').onchange = $('greset').onclick = greset;
+$('quiz').onchange = () => gdraw();
+$('gshow').onclick = () => {
+  if (oi < line().length) gdraw('Jawaban: ' + line()[oi] + '.');
 };
 greset();
 /* sudoku */
@@ -497,11 +532,11 @@ let S,
   L = 3,
   lost = false;
 function slife() {
-  $("slife").innerHTML = "♥".repeat(L) + "<i>" + "♥".repeat(3 - L) + "</i>";
+  $('slife').innerHTML = '♥'.repeat(L) + '<i>' + '♥'.repeat(3 - L) + '</i>';
 }
 function ssave() {
   if (S)
-    store("sudo", {
+    store('sudo', {
       S,
       A,
       N: N.map((x) => [...x]),
@@ -510,46 +545,46 @@ function ssave() {
       L,
       lost,
       t: done ? 0 : Date.now() - t0,
-      lv: $("slv").value,
+      lv: $('slv').value,
     });
 }
 function sdraw() {
   slife();
   ssave();
-  const d = $("sd");
-  d.innerHTML = "";
+  const d = $('sd');
+  d.innerHTML = '';
   const sv = ss >= 0 ? A[ss] : 0;
   A.forEach((v, i) => {
-    const c = el("div", d);
+    const c = el('div', d);
     c.className =
-      (S.p[i] ? "fix" : "usr") +
-      (i == ss ? " sel" : "") +
-      (ss >= 0 && i != ss && peers[ss].includes(i) ? " peer" : "") +
-      (sv && v == sv && i != ss ? " same" : "") +
-      (v && !S.p[i] && v != S.s[i] ? " err" : "");
+      (S.p[i] ? 'fix' : 'usr') +
+      (i == ss ? ' sel' : '') +
+      (ss >= 0 && i != ss && peers[ss].includes(i) ? ' peer' : '') +
+      (sv && v == sv && i != ss ? ' same' : '') +
+      (v && !S.p[i] && v != S.s[i] ? ' err' : '');
     if (v) c.textContent = v;
     else if (N[i].size) {
-      c.classList.add("nt");
-      for (let k = 1; k < 10; k++) el("small", c, N[i].has(k) ? k : "");
+      c.classList.add('nt');
+      for (let k = 1; k < 10; k++) el('small', c, N[i].has(k) ? k : '');
     }
     c.onclick = () => {
       ss = i;
       sdraw();
     };
   });
-  d.classList.toggle("lost", !!lost);
-  d.classList.toggle("win", !!done && !lost);
-  [...$("pad").children].forEach((b, k) => {
+  d.classList.toggle('lost', !!lost);
+  d.classList.toggle('win', !!done && !lost);
+  [...$('pad').children].forEach((b, k) => {
     if (k < 9) {
       const n = 9 - A.filter((x) => x == k + 1).length;
-      b.dataset.left = n > 0 ? n : "";
-      b.classList.toggle("full", n <= 0);
+      b.dataset.left = n > 0 ? n : '';
+      b.classList.toggle('full', n <= 0);
     }
   });
 }
 const sm = (t, c) => {
-  $("sst").textContent = t;
-  $("sst").className = "mute" + (c ? " " + c : "");
+  $('sst').textContent = t;
+  $('sst').className = 'mute' + (c ? ' ' + c : '');
 };
 function put(n) {
   if (ss < 0 || S.p[ss] || done) return;
@@ -562,30 +597,31 @@ function put(n) {
     N[ss].clear();
   }
   sdraw();
+  if (!(nm && n) && n && n == S.s[ss]) document.dispatchEvent(new Event('bl:act'));
   if (!(nm && n) && n && n != S.s[ss]) {
     L--;
     sdraw();
     if (L <= 0) {
       done = lost = true;
       sdraw();
-      sm("Kesempatan habis (3 kali salah). Tekan Puzzle baru untuk mencoba lagi.", "bad");
+      sm('Kesempatan habis (3 kali salah). Tekan Puzzle baru untuk mencoba lagi.', 'bad');
       return;
     }
-    sm("Salah! Sisa percobaan: " + L + ".", "bad");
+    sm('Salah! Sisa percobaan: ' + L + '.', 'bad');
     return;
   }
   if (A.every((v, i) => v == S.s[i])) {
     done = true;
     const s = ((Date.now() - t0) / 1000) | 0;
-    if (!used && S.hard) best("sudoku", s, true);
+    if (!used && S.hard) best('sudoku', s, true);
     sdraw();
-    sm("Selesai dalam " + s + " detik!", "good");
+    sm('Selesai dalam ' + s + ' detik!', 'good');
   }
 }
 function snew() {
-  sm("Membuat puzzle…");
+  sm('Membuat puzzle…');
   setTimeout(() => {
-    S = make(+$("slv").value);
+    S = make(+$('slv').value);
     A = S.p.slice();
     N = A.map(() => new Set());
     ss = -1;
@@ -595,28 +631,28 @@ function snew() {
     sdraw();
     sm(
       S.p.filter((x) => x).length +
-        " angka awal. Solusinya tunggal" +
-        (S.hard ? " dan butuh teknik lanjutan (tidak cukup angka tunggal)." : "."),
+        ' angka awal. Solusinya tunggal' +
+        (S.hard ? ' dan butuh teknik lanjutan (tidak cukup angka tunggal).' : '.'),
     );
   }, 30);
 }
-for (let n = 1; n <= 9; n++) el("button", $("pad"), n).onclick = () => put(n);
-el("button", $("pad"), "Hapus").onclick = () => put(0);
-$("snew").onclick = $("slv").onchange = snew;
-$("notes").onclick = (e) => {
+for (let n = 1; n <= 9; n++) el('button', $('pad'), n).onclick = () => put(n);
+el('button', $('pad'), 'Hapus').onclick = () => put(0);
+$('snew').onclick = $('slv').onchange = snew;
+$('notes').onclick = (e) => {
   nm = !nm;
-  e.target.textContent = "Catatan: " + (nm ? "hidup" : "mati");
-  e.target.classList.toggle("on", nm);
+  e.target.textContent = 'Catatan: ' + (nm ? 'hidup' : 'mati');
+  e.target.classList.toggle('on', nm);
 };
-$("schk").onclick = () => {
+$('schk').onclick = () => {
   const w = A.filter((v, i) => v && !S.p[i] && v != S.s[i]).length;
   sm(
     w
-      ? w + " angka salah (merah). Hapus lalu isi ulang; tiap jawaban salah baru mengurangi percobaan."
-      : "Belum ada angka yang salah.",
+      ? w + ' angka salah (merah). Hapus lalu isi ulang; tiap jawaban salah baru mengurangi percobaan.'
+      : 'Belum ada angka yang salah.',
   );
 };
-$("shint").onclick = () => {
+$('shint').onclick = () => {
   if (done) return;
   let i = ss >= 0 && A[ss] != S.s[ss] ? ss : A.findIndex((v, i) => v != S.s[i]);
   used = true;
@@ -629,11 +665,11 @@ $("shint").onclick = () => {
 setInterval(() => {
   if (S && !done) {
     const s = ((Date.now() - t0) / 1000) | 0;
-    $("stime").textContent = ((s / 60) | 0) + ":" + String(s % 60).padStart(2, "0");
+    $('stime').textContent = ((s / 60) | 0) + ':' + String(s % 60).padStart(2, '0');
   }
 }, 1000);
 (() => {
-  const v = store("sudo");
+  const v = store('sudo');
   if (v && v.S && !v.done) {
     S = v.S;
     A = v.A;
@@ -643,75 +679,76 @@ setInterval(() => {
     L = v.L ?? 3;
     lost = !!v.lost;
     t0 = Date.now() - v.t;
-    $("slv").value = v.lv;
+    $('slv').value = v.lv;
     sdraw();
-    sm("Puzzle sebelumnya dilanjutkan.");
+    sm('Puzzle sebelumnya dilanjutkan.');
   } else snew();
 })();
-addEventListener("pagehide", ssave);
-document.addEventListener("visibilitychange", () => document.hidden && ssave());
+addEventListener('pagehide', ssave);
+document.addEventListener('visibilitychange', () => document.hidden && ssave());
 setInterval(() => {
   if (S && !done) ssave();
 }, 5000);
-document.addEventListener("keydown", (e) => {
-  if ($("sudoku").classList.contains("on")) {
+document.addEventListener('keydown', (e) => {
+  if ($('sudoku').classList.contains('on')) {
     if (/^[1-9]$/.test(e.key)) put(+e.key);
-    if (e.key == "Backspace") put(0);
+    if (e.key == 'Backspace') put(0);
   }
-  if ($("memori").classList.contains("on")) {
-    if (e.key.toLowerCase() == "a") $("np").click();
-    if (e.key.toLowerCase() == "l") $("nh").click();
+  if ($('memori').classList.contains('on')) {
+    if (e.key.toLowerCase() == 'a') $('np').click();
+    if (e.key.toLowerCase() == 'l') $('nh').click();
   }
 });
 /* kode */
 let code, tries, kover;
 function knew() {
-  code = [..."0123456789"]
+  code = [...'0123456789']
     .sort(() => Math.random() - 0.5)
     .slice(0, 5)
-    .join("");
+    .join('');
   tries = 0;
   kover = false;
-  $("klog").innerHTML = "";
-  $("ki").value = "";
+  $('klog').innerHTML = '';
+  $('ki').value = '';
   kend(false);
   kun(new Set());
 }
 let seen;
 function kun(s) {
   seen = s;
-  $("kun").textContent =
-    "Angka yang belum pernah dicoba: " + ([..."0123456789"].filter((c) => !s.has(c)).join(" ") || "tidak ada");
+  $('kun').textContent =
+    'Angka yang belum pernah dicoba: ' + ([...'0123456789'].filter((c) => !s.has(c)).join(' ') || 'tidak ada');
 }
 function kend(x) {
   kover = x;
-  $("ki").disabled = $("kf").querySelector("button").disabled = x;
-  $("ki").placeholder = x ? "Selesai" : "12345";
+  $('ki').disabled = $('kf').querySelector('button').disabled = x;
+  $('ki').placeholder = x ? 'Selesai' : '12345';
 }
-$("knew").onclick = knew;
-$("kf").onsubmit = (e) => {
+$('knew').onclick = knew;
+$('kf').onsubmit = (e) => {
   e.preventDefault();
-  const v = $("ki").value;
+  const v = $('ki').value;
   if (kover) return;
   if (!/^\d{5}$/.test(v) || new Set(v).size < 5) {
-    el("div", $("klog"), "Masukkan 5 angka yang berbeda.");
+    el('div', $('klog'), 'Masukkan 5 angka yang berbeda.');
     return;
   }
   tries++;
   let b = 0,
     w = 0;
   [...v].forEach((c, i) => (code[i] == c ? b++ : code.includes(c) && w++));
-  el("div", $("klog"), tries + ".  " + v + "  →  " + b + " tepat, " + w + " geser");
+  el('div', $('klog'), tries + '.  ' + v + '  →  ' + b + ' tepat, ' + w + ' geser');
   kun(new Set([...seen, ...v]));
   if (b == 5) {
+    document.dispatchEvent(new CustomEvent('bl:act', { detail: { w: 2 } }));
     kend(true);
-    best("kode", tries, true);
-    el("b", $("klog"), "Terpecahkan!");
+    best('kode', tries, true);
+    el('b', $('klog'), 'Terpecahkan!');
   } else if (tries == 8) {
     kend(true);
-    el("b", $("klog"), "Habis. Kodenya " + code + ". Tekan Kode baru.");
+    el('b', $('klog'), 'Habis. Kodenya ' + code + '. Tekan Kode baru.');
   }
-  $("ki").value = "";
+  $('ki').value = '';
 };
 knew();
 /* pola */
@@ -724,24 +761,25 @@ function pgen() {
     s = q.s;
   why = q.why;
   ans = s.pop();
-  $("pq").textContent = s.join(", ") + ", ?";
-  $("plv").textContent = "Tingkat " + ["Sedang", "Sulit", "Sangat sulit"][lv - 1];
+  $('pq').textContent = s.join(', ') + ', ?';
+  $('plv').textContent = 'Tingkat ' + ['Sedang', 'Sulit', 'Sangat sulit'][lv - 1];
 }
-$("pf").onsubmit = (e) => {
+$('pf').onsubmit = (e) => {
   e.preventDefault();
-  if ($("pi").value.trim() == "") return;
-  const ok = Number($("pi").value) === ans;
+  if ($('pi').value.trim() == '') return;
+  const ok = Number($('pi').value) === ans;
   streak = ok ? streak + 1 : 0;
-  best("pola", streak);
-  $("pst").className = ok ? "good" : "bad";
-  $("pst").textContent = (ok ? "Benar" : "Salah, jawabannya " + ans) + " (" + why + "). Beruntun: " + streak;
+  if (ok) document.dispatchEvent(new Event('bl:act'));
+  best('pola', streak);
+  $('pst').className = ok ? 'good' : 'bad';
+  $('pst').textContent = (ok ? 'Benar' : 'Salah, jawabannya ' + ans) + ' (' + why + '). Beruntun: ' + streak;
   lv = Math.max(1, Math.min(3, lv + (ok ? (streak % 2 ? 0 : 1) : -1)));
-  $("pi").value = "";
+  $('pi').value = '';
   pgen();
 };
 pgen();
 /* n-back */
-const cells = [...Array(9)].map(() => el("div", $("ng")));
+const cells = [...Array(9)].map(() => el('div', $('ng')));
 let nn = 2,
   seq,
   step,
@@ -750,14 +788,14 @@ let nn = 2,
   ph,
   score,
   total;
-$("nstart").onclick = () => {
+$('nstart').onclick = () => {
   clearInterval(timer);
   seq = [];
   step = 0;
   score = total = 0;
   pp = ph = false;
-  $("ninfo").textContent = "N = " + nn;
-  $("nst").textContent = "";
+  $('ninfo').textContent = 'N = ' + nn;
+  $('nst').textContent = '';
   tick();
   timer = setInterval(tick, 2800);
 };
@@ -783,293 +821,213 @@ function tick() {
     clearInterval(timer);
     timer = null;
     const pc = total ? Math.round((score / total) * 100) : 0;
-    if (pc >= 80) best("nback", nn);
-    $("nst").textContent = "Akurasi " + pc + "%. ";
+    if (pc >= 50) document.dispatchEvent(new CustomEvent('bl:act', { detail: { w: 2 } }));
+    if (pc >= 80) best('nback', nn);
+    $('nst').textContent = 'Akurasi ' + pc + '%. ';
     if (pc >= 80) nn++;
     else if (pc < 50 && nn > 1) nn--;
-    $("nst").textContent += "Ronde berikutnya N = " + nn;
+    $('nst').textContent += 'Ronde berikutnya N = ' + nn;
     return;
   }
   pp = ph = false;
-  $("np").classList.remove("on");
-  $("nh").classList.remove("on");
+  $('np').classList.remove('on');
+  $('nh').classList.remove('on');
   const o = seq[step - nn],
-    c = [o && Math.random() < 0.3 ? o[0] : R(9), o && Math.random() < 0.3 ? o[1] : "BDKMRSTL"[R(8)]];
+    c = [o && Math.random() < 0.3 ? o[0] : R(9), o && Math.random() < 0.3 ? o[1] : 'BDKMRSTL'[R(8)]];
   seq.push(c);
   step++;
-  cells.forEach((x) => (x.className = ""));
-  $("nl").textContent = " ";
+  cells.forEach((x) => (x.className = ''));
+  $('nl').textContent = ' ';
   setTimeout(() => {
-    cells[c[0]].className = "lit";
-    $("nl").textContent = c[1];
+    cells[c[0]].className = 'lit';
+    $('nl').textContent = c[1];
   }, 200);
 }
-$("np").onclick = () => {
+$('np').onclick = () => {
   pp = true;
-  $("np").classList.add("on");
+  $('np').classList.add('on');
 };
-$("nh").onclick = () => {
+$('nh').onclick = () => {
   ph = true;
-  $("nh").classList.add("on");
+  $('nh').classList.add('on');
 };
 /* belajar */
 const Q = {
   Coding: [
     [
-      "x = [1,2,3]\ny = x\ny.append(4)\nprint(len(x))",
-      ["3", "4", "Error"],
+      'x = [1,2,3]\ny = x\ny.append(4)\nprint(len(x))',
+      ['3', '4', 'Error'],
       1,
-      "y = x tidak menyalin list. Keduanya nama untuk list yang sama di memori, jadi append lewat y juga mengubah x. Isinya [1,2,3,4], panjangnya 4. Untuk menyalin, pakai y = x.copy().",
+      'y = x tidak menyalin list. Keduanya nama untuk list yang sama di memori, jadi append lewat y juga mengubah x. Isinya [1,2,3,4], panjangnya 4. Untuk menyalin, pakai y = x.copy().',
     ],
     [
-      "print(7 // 2 + 7 % 2)",
-      ["4", "4.5", "3"],
+      'print(7 // 2 + 7 % 2)',
+      ['4', '4.5', '3'],
       0,
-      "// adalah pembagian bulat ke bawah: 7 // 2 = 3. % adalah sisa bagi: 7 % 2 = 1. Lalu 3 + 1 = 4. Hasilnya int, bukan 4.5.",
+      '// adalah pembagian bulat ke bawah: 7 // 2 = 3. % adalah sisa bagi: 7 % 2 = 1. Lalu 3 + 1 = 4. Hasilnya int, bukan 4.5.',
     ],
     [
-      "Kompleksitas binary search?",
-      ["O(n)", "O(log n)", "O(n log n)"],
+      'Kompleksitas binary search?',
+      ['O(n)', 'O(log n)', 'O(n log n)'],
       1,
-      "Binary search membandingkan elemen tengah, lalu membuang separuh data. Untuk 1.000.000 data cukup sekitar 20 langkah, karena 2^20 kira-kira satu juta. Syaratnya data sudah terurut.",
+      'Binary search membandingkan elemen tengah, lalu membuang separuh data. Untuk 1.000.000 data cukup sekitar 20 langkah, karena 2^20 kira-kira satu juta. Syaratnya data sudah terurut.',
     ],
     [
-      "def f(n):\n  return 1 if n<2 else n*f(n-1)\nprint(f(4))",
-      ["10", "24", "Error"],
+      'def f(n):\n  return 1 if n<2 else n*f(n-1)\nprint(f(4))',
+      ['10', '24', 'Error'],
       1,
-      "Ini rekursi. f(4) = 4 \u00d7 f(3), f(3) = 3 \u00d7 f(2), f(2) = 2 \u00d7 f(1), dan f(1) = 1 (kondisi berhenti). Jadi 4 \u00d7 3 \u00d7 2 \u00d7 1 = 24.",
+      'Ini rekursi. f(4) = 4 \u00d7 f(3), f(3) = 3 \u00d7 f(2), f(2) = 2 \u00d7 f(1), dan f(1) = 1 (kondisi berhenti). Jadi 4 \u00d7 3 \u00d7 2 \u00d7 1 = 24.',
     ],
     [
       'print("abc"[::-1])',
-      ["abc", "cba", "c"],
+      ['abc', 'cba', 'c'],
       1,
-      "Format slicing adalah [awal:akhir:langkah]. Awal dan akhir kosong berarti seluruh string, langkah -1 berarti berjalan mundur, sehingga menjadi cba.",
+      'Format slicing adalah [awal:akhir:langkah]. Awal dan akhir kosong berarti seluruh string, langkah -1 berarti berjalan mundur, sehingga menjadi cba.',
     ],
     [
-      "Di x86-64, register penampung nilai balik fungsi?",
-      ["rax", "rsp", "rip"],
+      'Di x86-64, register penampung nilai balik fungsi?',
+      ['rax', 'rsp', 'rip'],
       0,
-      "Pada konvensi System V x86-64, fungsi menaruh nilai balik di rax. rsp menunjuk puncak stack, dan rip menunjuk instruksi berikutnya.",
+      'Pada konvensi System V x86-64, fungsi menaruh nilai balik di rax. rsp menunjuk puncak stack, dan rip menunjuk instruksi berikutnya.',
     ],
     [
-      "print(list(range(2,10,3)))",
-      ["[2, 5, 8]", "[2, 5, 8, 11]", "[3, 6, 9]"],
+      'print(list(range(2,10,3)))',
+      ['[2, 5, 8]', '[2, 5, 8, 11]', '[3, 6, 9]'],
       0,
-      "range(2,10,3) mulai dari 2 dan bertambah 3: 2, 5, 8. Angka berikutnya 11 sudah melewati batas 10. Batas akhir range tidak pernah ikut.",
+      'range(2,10,3) mulai dari 2 dan bertambah 3: 2, 5, 8. Angka berikutnya 11 sudah melewati batas 10. Batas akhir range tidak pernah ikut.',
     ],
     [
       'a = "5" + "3"\nprint(a)',
-      ["8", "53", "Error"],
+      ['8', '53', 'Error'],
       1,
       "Kedua nilai bertanda kutip, jadi tipenya string. Pada string, + berarti menyambung: '5' + '3' = '53'. Untuk menjumlahkan, ubah dulu dengan int().",
     ],
     [
-      "print(bool([]), bool([0]))",
-      ["False False", "False True", "True True"],
+      'print(bool([]), bool([0]))',
+      ['False False', 'False True', 'True True'],
       1,
-      "bool pada list hanya melihat apakah list punya isi. [] kosong sehingga False. [0] punya satu elemen sehingga True, walaupun elemennya 0.",
+      'bool pada list hanya melihat apakah list punya isi. [] kosong sehingga False. [0] punya satu elemen sehingga True, walaupun elemennya 0.',
     ],
     [
       'd = {"a":1}\nprint(d.get("b", 0))',
-      ["0", "None", "Error"],
+      ['0', 'None', 'Error'],
       0,
       "d.get(kunci, default) mengembalikan default jika kunci tidak ada. Kunci b tidak ada, jadi hasilnya 0. Kalau memakai d['b'], akan muncul KeyError.",
     ],
     [
-      "x = 10\ndef f():\n  x = 5\nf()\nprint(x)",
-      ["5", "10", "Error"],
+      'x = 10\ndef f():\n  x = 5\nf()\nprint(x)',
+      ['5', '10', 'Error'],
       1,
       "x = 5 di dalam f() membuat variabel lokal baru yang hilang setelah fungsi selesai. x di luar tetap 10. Untuk mengubah yang di luar, perlu 'global x'.",
     ],
     [
-      "print([n*n for n in range(4) if n%2])",
-      ["[1, 9]", "[0, 4]", "[1, 4, 9]"],
+      'print([n*n for n in range(4) if n%2])',
+      ['[1, 9]', '[0, 4]', '[1, 4, 9]'],
       0,
-      "range(4) berisi 0, 1, 2, 3. Syarat if n%2 bernilai benar hanya untuk n ganjil, yaitu 1 dan 3. Dikuadratkan menjadi [1, 9].",
+      'range(4) berisi 0, 1, 2, 3. Syarat if n%2 bernilai benar hanya untuk n ganjil, yaitu 1 dan 3. Dikuadratkan menjadi [1, 9].',
     ],
     [
-      "Struktur data LIFO?",
-      ["Queue", "Stack", "Tree"],
+      'Struktur data LIFO?',
+      ['Queue', 'Stack', 'Tree'],
       1,
-      "LIFO berarti Last In, First Out. Stack seperti tumpukan piring: yang terakhir ditaruh diambil pertama. Dipakai pada pemanggilan fungsi dan fitur undo.",
+      'LIFO berarti Last In, First Out. Stack seperti tumpukan piring: yang terakhir ditaruh diambil pertama. Dipakai pada pemanggilan fungsi dan fitur undo.',
     ],
     [
-      "Struktur data FIFO?",
-      ["Queue", "Stack", "Heap"],
+      'Struktur data FIFO?',
+      ['Queue', 'Stack', 'Heap'],
       0,
-      "FIFO berarti First In, First Out. Queue seperti antrean kasir: yang datang lebih dulu dilayani lebih dulu.",
+      'FIFO berarti First In, First Out. Queue seperti antrean kasir: yang datang lebih dulu dilayani lebih dulu.',
     ],
     [
-      "Biner 1011 dalam desimal?",
-      ["9", "11", "13"],
+      'Biner 1011 dalam desimal?',
+      ['9', '11', '13'],
       1,
-      "Nilai tiap posisi dari kiri: 8, 4, 2, 1. Untuk 1011 berarti 8 + 0 + 2 + 1 = 11.",
+      'Nilai tiap posisi dari kiri: 8, 4, 2, 1. Untuk 1011 berarti 8 + 0 + 2 + 1 = 11.',
     ],
     [
-      "Heksadesimal 0x2F dalam desimal?",
-      ["47", "32", "215"],
+      'Heksadesimal 0x2F dalam desimal?',
+      ['47', '32', '215'],
       0,
-      "Heksadesimal berbasis 16 dan F bernilai 15. Jadi 2F = 2\u00d716 + 15 = 47.",
+      'Heksadesimal berbasis 16 dan F bernilai 15. Jadi 2F = 2\u00d716 + 15 = 47.',
     ],
     [
-      "mov rax, 7\nadd rax, 5\nshl rax, 1\n; rax = ?",
-      ["12", "24", "19"],
+      'mov rax, 7\nadd rax, 5\nshl rax, 1\n; rax = ?',
+      ['12', '24', '19'],
       1,
-      "mov mengisi rax = 7. add membuatnya 7 + 5 = 12. shl rax, 1 menggeser bit ke kiri satu kali, sama dengan dikali 2, jadi 24.",
+      'mov mengisi rax = 7. add membuatnya 7 + 5 = 12. shl rax, 1 menggeser bit ke kiri satu kali, sama dengan dikali 2, jadi 24.',
     ],
     [
-      "xor rax, rax menghasilkan?",
-      ["rax = 0", "rax = 1", "rax tetap"],
+      'xor rax, rax menghasilkan?',
+      ['rax = 0', 'rax = 1', 'rax tetap'],
       0,
-      "XOR bernilai 0 jika dua bit sama. Karena rax di-XOR dengan dirinya, semua bit sama sehingga hasilnya 0. Ini cara umum mengosongkan register karena instruksinya pendek.",
+      'XOR bernilai 0 jika dua bit sama. Karena rax di-XOR dengan dirinya, semua bit sama sehingga hasilnya 0. Ini cara umum mengosongkan register karena instruksinya pendek.',
     ],
   ],
 };
-let sj = "Matematika";
-function learn() {
-  const d = $("lq");
-  d.innerHTML = "";
-  if (sj == "Matematika") return math(d);
-  const q = Q[sj][R(Q[sj].length)];
-  el("pre", d, q[0]);
-  const row = el("div", d);
-  row.className = "row";
-  const out = el("p", d);
-  let ok = false;
-  const exp = el("div", d),
-    show = () => {
-      if (ok) return;
-      ok = true;
-      [...row.children].forEach((b, i) => {
-        b.disabled = true;
-        if (i == q[2]) b.classList.add("pri");
-      });
-      skip.remove();
-      el("b", exp, "Penjelasan");
-      el("p", exp, q[3]);
-      el("button", exp, "Soal berikutnya").onclick = learn;
-    };
-  q[1].forEach(
-    (o, i) =>
-      (el("button", row, o).onclick = () => {
-        if (i == q[2]) {
-          out.className = "good";
-          out.textContent = "Benar.";
-        } else {
-          out.className = "bad";
-          out.textContent = "Kurang tepat. Jawaban yang benar: " + q[1][q[2]] + ".";
-        }
-        show();
-      }),
-  );
-  const skip = el("button", d, "Tidak tahu, jelaskan");
-  skip.onclick = show;
-}
-let mrun = 0;
-function math(d) {
-  const [s, ans, why] = mathGen();
-  el("pre", d, s).style.whiteSpace = "pre-wrap";
-  const f = el("form", d);
-  f.className = "row";
-  const i = el("input", f);
-  i.id = "mi";
-  i.inputMode = "numeric";
-  i.placeholder = "Jawabanmu";
-  i.autocomplete = "off";
-  el("button", f, "Jawab").className = "pri";
-  const out = el("p", d);
-  let done = false,
-    miss = false;
-  const end = (ok, t) => {
-    done = true;
-    i.disabled = true;
-    out.className = ok ? "good" : "bad";
-    out.textContent = t + " " + why + " Beruntun: " + mrun;
-    el("button", d, "Soal berikutnya").onclick = learn;
-  };
-  f.onsubmit = (e) => {
-    e.preventDefault();
-    if (done || !i.value.trim()) return;
-    if (Number(i.value.replace(/rp|[.\s]/gi, "")) === ans) {
-      if (!miss) mrun++;
-      end(true, "Benar.");
-    } else {
-      miss = true;
-      mrun = 0;
-      out.className = "bad";
-      out.textContent = "Belum tepat, coba lagi.";
-    }
-  };
-  el("button", d, "Menyerah, lihat jawaban").onclick = () => {
-    if (!done) {
-      mrun = 0;
-      end(false, "Jawabannya " + ans + ".");
-    }
-  };
-}
-["Matematika", "Coding"].forEach((n) => {
-  const b = el("button", $("subj"), n);
-  if (n == sj) b.className = "on";
-  b.onclick = () => {
-    sj = n;
-    [...$("subj").children].forEach((c) => c.classList.toggle("on", c == b));
-    learn();
-  };
-});
-learn();
 /* harian */
 function daily() {
-  const k = new Date().toLocaleDateString("sv"),
-    log = store("log") || {},
+  const k = new Date().toLocaleDateString('sv'),
+    log = store('log') || {},
     t = log[k] || {};
-  const h = $("hab");
-  h.innerHTML = "";
-  ["Tidur 7-9 jam", "Olahraga 30 menit", "Asah otak 20-30 menit", "Belajar hal sulit 30 menit"].forEach(
-    (n, i) => {
-      const l = el("label", h);
-      l.style.display = "block";
-      const c = el("input", l);
-      c.type = "checkbox";
-      c.checked = !!t[i];
-      l.append(" " + n);
-      c.onchange = () => {
-        t[i] = c.checked;
-        log[k] = t;
-        store("log", log);
-        daily();
-      };
-    },
-  );
+  const h = $('hab');
+  h.innerHTML = '';
+  ['Tidur 7-9 jam', 'Olahraga 30 menit', 'Asah otak 20-30 menit', 'Belajar hal sulit 30 menit'].forEach((n, i) => {
+    const l = el('label', h);
+    l.style.display = 'block';
+    const c = el('input', l);
+    c.type = 'checkbox';
+    c.checked = !!t[i];
+    l.append(' ' + n);
+    c.onchange = () => {
+      t[i] = c.checked;
+      log[k] = t;
+      store('log', log);
+      daily();
+    };
+  });
   const d = new Date();
   let s = 0;
-  const has = (x) => Object.values(log[x.toLocaleDateString("sv")] || {}).some((v) => v);
+  const has = (x) => Object.values(log[x.toLocaleDateString('sv')] || {}).some((v) => v);
   if (!has(d)) d.setDate(d.getDate() - 1);
   while (has(d)) {
     s++;
     d.setDate(d.getDate() - 1);
   }
-  $("streak").textContent = "Beruntun: " + s + " hari";
-  const f = (k, u) => (store(k) == null ? "–" : store(k) + u);
-  $("best").innerText =
-    "Sudoku sulit tercepat (tanpa bantuan): " +
-    f("sudoku", " detik") +
-    "\nKode tersedikit tebakan: " +
-    f("kode", "") +
-    "\nPola beruntun: " +
-    f("pola", "") +
-    "\nN-back tertinggi: " +
-    f("nback", "") +
-    "\nRotasi beruntun: " +
-    f("rotasi", "") +
-    "\nStroop level lulus: " +
-    f("stroop", "") +
-    "\nHanoi terbanyak: " +
-    f("hanoi", " cakram") +
-    "\nGeser 3×3 / 4×4 / 5×5: " +
-    f("geser3", "") +
-    " / " +
-    f("geser4", "") +
-    " / " +
-    f("geser5", "") +
-    " langkah";
+  $('streak').textContent = 'Beruntun: ' + s + ' hari';
+  const f = (k, u) => (store(k) == null ? '–' : store(k) + u);
+  $('best').innerText =
+    'Sudoku sulit tercepat (tanpa bantuan): ' +
+    f('sudoku', ' detik') +
+    '\nKode tersedikit tebakan: ' +
+    f('kode', '') +
+    '\nPola beruntun: ' +
+    f('pola', '') +
+    '\nN-back tertinggi: ' +
+    f('nback', '') +
+    '\nRotasi beruntun: ' +
+    f('rotasi', '') +
+    '\nHitung balok beruntun: ' +
+    f('balok', '') +
+    '\nFokus akurasi terbaik Go/No-Go / Flanker: ' +
+    f('fgn', '%') +
+    ' / ' +
+    f('ffl', '%') +
+    '\nStroop level lulus: ' +
+    f('stroop', '') +
+    '\nStroop reaksi tercepat L1/L2/L3: ' +
+    f('stroopRT0', '') +
+    ' / ' +
+    f('stroopRT1', '') +
+    ' / ' +
+    f('stroopRT2', '') +
+    ' detik' +
+    '\nHanoi terbanyak: ' +
+    f('hanoi', ' cakram') +
+    '\nGeser 3×3 / 4×4 / 5×5: ' +
+    f('geser3', '') +
+    ' / ' +
+    f('geser4', '') +
+    ' / ' +
+    f('geser5', '') +
+    ' langkah';
 }

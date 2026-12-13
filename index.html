@@ -9,11 +9,7 @@
       content="Game asah otak berbahasa Indonesia berisi catur melawan engine Stockfish, latihan pembukaan gambit, sudoku sulit, pemecah kode, tebak pola, dual n-back, dan soal matematika dan coding, serta studio belajar bahasa Inggris, dengan papan catur 3D."
     />
     <link rel="stylesheet" href="app.css" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&display=swap" />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600;700&display=swap"
-    />
+    <link rel="stylesheet" href="fonts.css" />
     <link rel="stylesheet" href="ui.css" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
@@ -51,7 +47,7 @@
         <div class="row"><button id="ana">Analisis kesalahanku</button></div>
         <div id="anr"></div>
         <p class="mute">
-          Engine: Stockfish 10 (lisensi GPL, <a href="LICENSE-stockfish.txt">teks lisensi</a>). Ini bukan tiruan gaya
+          Kode aplikasi berlisensi GPL v3 atau lebih baru (<a href="LICENSE">teks lisensi</a>, <a href="NOTICE">pemberitahuan pihak ketiga</a>). Engine: Stockfish 10 (GPL, <a href="LICENSE-stockfish.txt">teks lisensi</a>). Ini bukan tiruan gaya
           main Magnus Carlsen, tetapi level maksimumnya sangat kuat. Pion otomatis promosi jadi menteri.
         </p>
       </section>
@@ -176,6 +172,12 @@
         <p id="gn"></p>
         <p id="gmsg" role="status"></p>
       </section>
+      <section id="balok">
+        <h2>Hitung balok dan tampak</h2>
+      </section>
+      <section id="fokus">
+        <h2>Latihan fokus</h2>
+      </section>
       <section id="english">
         <h2>English studio</h2>
         <p class="mute" id="exp"></p>
@@ -202,18 +204,23 @@
     <script src="chess.js"></script>
     <script src="math.js"></script>
     <script src="pola.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="vendor/three.min.js"></script>
     <script src="tower3d.js"></script>
     <script src="app.js"></script>
     <script src="soal.js"></script>
+    <script src="soal2.js"></script>
+    <script src="soal3.js"></script>
+    <script src="belajar.js"></script>
     <script src="three-ui.js"></script>
     <script src="suara.js"></script>
     <script src="english.js"></script>
     <script src="analysis.js"></script>
     <script src="games.js"></script>
+    <script src="latihan.js"></script>
     <script src="ui.js"></script>
     <script src="extra.js"></script>
     <script src="puzzles.js"></script>
+    <script src="progres.js"></script>
     <script src="extra2.js"></script>
     <script src="extra3.js"></script>
   </body>

@@ -1,0 +1,8 @@
+/* Font lokal (subset latin, lisensi SIL OFL 1.1, lihat vendor/LICENSE-fonts-OFL.txt). Menggantikan Google Fonts agar tetap tampil offline. */
+@font-face{font-family:'Sora';font-style:normal;font-weight:700;font-display:swap;src:url(vendor/fonts/sora-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Sora';font-style:normal;font-weight:800;font-display:swap;src:url(vendor/fonts/sora-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:'Bricolage Grotesque';font-style:normal;font-weight:600;font-display:swap;src:url(vendor/fonts/bricolage-grotesque-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Bricolage Grotesque';font-style:normal;font-weight:800;font-display:swap;src:url(vendor/fonts/bricolage-grotesque-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:'Figtree';font-style:normal;font-weight:400;font-display:swap;src:url(vendor/fonts/figtree-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Figtree';font-style:normal;font-weight:600;font-display:swap;src:url(vendor/fonts/figtree-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Figtree';font-style:normal;font-weight:700;font-display:swap;src:url(vendor/fonts/figtree-latin-700-normal.woff2) format('woff2')}
