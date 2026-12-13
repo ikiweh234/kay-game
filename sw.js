@@ -1,4 +1,4 @@
-const C='benteng-v11';
+const C='benteng-v12';
 const CDN=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
 const FILES=['./','index.html','ui.css','themes.js','chess.js','math.js','pola.js','tower3d.js','three-ui.js','english.js','analysis.js','games.js','ui.js','extra.js','extra2.js','extra3.js','soal.js','app.js','app.css','puzzles.js','stockfish.js','manifest.webmanifest','icon.svg'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES).then(()=>Promise.allSettled(CDN.map(u=>c.add(u))))).then(()=>skipWaiting())));
