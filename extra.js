@@ -4,11 +4,19 @@ const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return nul
 const put_=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const mk=(tag,parent,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;parent&&parent.appendChild(e);return e};
 const keys=()=>Object.keys(localStorage).filter(k=>k.startsWith('bl_'));
-const opt=Object.assign({sfx:true,vib:true,app:'asli'},get('bl_opt'));
+const opt=Object.assign({sfx:true,vib:true,app:'marun'},get('bl_opt'));
 
 /* warna aplikasi */
-const APP={asli:['Hijau benteng'],malam:['Biru malam','#0b1026','#161d3d','#343e72','#1d2650','#2a3566','#0a0e20'],hitam:['Hitam pekat','#000','#111416','#30363a','#191d20','#262c30','#000']};
-function theme(){const s=document.documentElement.style;['--bg','--card','--line','--surf','--surf-hi','--well'].forEach((v,i)=>{const c=(APP[opt.app]||APP.asli)[i+1];c?s.setProperty(v,c):s.removeProperty(v)})}
+const APP={asli:['Hijau benteng'],tinta:['Tinta biru','#111527','#1a2036','#2e3654','#232a45','#2e3756','#0c1020','#f0b44c','#b3bde0','#4a5a96'],arang:['Arang hangat','#161514','#211f1d','#3a3531','#2b2825','#383330','#100f0e','#ff9466','#d2c7bd','#8a6f58'],anggur:['Anggur malam','#1a1024','#261935','#42305a','#31214a','#3e2b5c','#130b1b','#ffc857','#cdbfe0','#7a5a9a'],grafit:['Grafit mint','#101317','#1a1f26','#303844','#242b34','#2f3844','#0a0c0f','#5eead4','#b6c9c9','#4f7f84'],marun:['Marun kastel','#1f0f12','#2d171c','#4d2a31','#3a1f25','#4a2930','#16090c','#f2c14e','#d9b8b0','#8a5560'],
+samudra:['Biru samudra','#0b1f2e','#12303f','#25506a','#183b4d','#21506a','#081722','#4fd1e6','#a7c7d6','#3f7f9a'],
+zamrud:['Zamrud','#0a2118','#11332a','#27594a','#174235','#205345','#07160f','#e8c15a','#a8cdbd','#3f8a6c'],
+zaitun:['Zaitun','#1b1f10','#272d17','#475223','#2f361c','#3b4425','#12150a','#d4c25a','#c3c9a0','#77853a'],
+senja:['Senja jingga','#231410','#321e17','#5a3526','#41271d','#523325','#190d0a','#ff9f5a','#dcbfae','#b5654a'],
+lavender:['Lavender kabut','#1a1826','#252236','#433e63','#2d2a45','#3a3659','#121020','#b9a2ff','#c4bfe0','#6f64a8'],
+emas:['Hitam emas','#0f0e0b','#1a1812','#3d3724','#242016','#302b1c','#0a0907','#e8b923','#c9bf9f','#7a6a34']};
+/* tiap warna aplikasi punya tema papan pasangan */
+const PAIR={asli:'klasik',tinta:'malam',arang:'walnut',grafit:'marmer'};const board=k=>PAIR[k]||k;
+function theme(){const s=document.documentElement.style;const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=(APP[opt.app]||APP.asli)[1]||'#0d2b2c';const acc=(APP[opt.app]||APP.asli)[7];acc?s.setProperty('--brass-hi','color-mix(in srgb,'+acc+' 65%,#fff)'):s.removeProperty('--brass-hi');['--bg','--card','--line','--surf','--surf-hi','--well','--acc','--mute','--d'].forEach((v,i)=>{const c=(APP[opt.app]||APP.asli)[i+1];c?s.setProperty(v,c):s.removeProperty(v)});dispatchEvent(new Event('bl-theme'))}
 theme();
 
 /* suara dan getar */
@@ -37,7 +45,7 @@ if($('shint')){
  const snap=()=>({A:A.slice(),N:N.map(x=>[...x])});
  const keep=()=>{if(owner!==S){owner=S;hist=[]}hist.push(snap())};
  const orig=put;
- put=n=>{if(!S||done||paused||ss<0||S.p[ss])return;keep();orig(n)};
+ put=n=>{if(!S||done||paused||ss<0||S.p[ss])return;if(!nm&&n&&A[ss]==n)return;keep();orig(n)};
  const row=$('shint').parentNode,btn=(t,fn)=>{const b=mk('button',null,t);b.type='button';b.onclick=fn;row.appendChild(b);return b};
  btn('Urungkan',()=>{if(!S||done||paused||owner!==S||!hist.length)return;const h=hist.pop();A=h.A;N=h.N.map(x=>new Set(x));sdraw()});
  btn('Catatan otomatis',()=>{if(!S||done||paused)return;keep();used=true;A.forEach((v,i)=>{if(!v)N[i]=new Set([1,2,3,4,5,6,7,8,9].filter(k=>!peers[i].some(j=>A[j]==k)))});sdraw()});
@@ -55,10 +63,10 @@ function save(name,text,type){const a=mk('a',document.body);a.href=URL.createObj
 /* dialog Pengaturan */
 const open=mk('button',document.body,'⚙');open.className='set-btn';open.setAttribute('aria-label','Pengaturan');
 const d=mk('dialog',document.body);d.className='set';mk('h2',d,'Pengaturan');
-function select(label,items,value,fn){const l=mk('label',d,label),s=mk('select',l);items.forEach(([v,t])=>mk('option',s,t).value=v);s.value=value;s.onchange=()=>fn(s.value)}
+function select(label,items,value,fn){const l=mk('label',d,label),s=mk('select',l);items.forEach(([v,t])=>mk('option',s,t).value=v);s.value=value;s.onchange=()=>fn(s.value);return s}
 function check(label,key){const l=mk('label',d,label),c=mk('input',l);c.type='checkbox';c.checked=opt[key];c.onchange=()=>{opt[key]=c.checked;put_('bl_opt',opt)}}
-select('Warna aplikasi',Object.entries(APP).map(([k,v])=>[k,v[0]]),opt.app,v=>{opt.app=v;put_('bl_opt',opt);theme()});
-select('Tema papan',BL_theme.list.map(t=>[t.id,t.name]),BL_theme.cur.id,v=>BL_theme.set(v));
+const bsel=select('Tema papan',BL_theme.list.map(t=>[t.id,t.name]),BL_theme.cur.id,v=>BL_theme.set(v));
+select('Warna aplikasi (papan ikut menyesuaikan)',Object.entries(APP).map(([k,v])=>[k,v[0]]),opt.app,v=>{opt.app=v;put_('bl_opt',opt);theme();BL_theme.set(board(v));bsel.value=BL_theme.cur.id});
 check('Suara','sfx');check('Getar (jika didukung perangkat)','vib');
 mk('p',d,'Cadangan berisi progres dan skor. Simpan berkasnya untuk pindah perangkat.').className='mute';
 mk('button',d,'Ekspor cadangan').onclick=()=>{const data={};keys().forEach(k=>data[k]=localStorage.getItem(k));save('benteng-cadangan-'+new Date().toLocaleDateString('sv')+'.json',JSON.stringify({app:'benteng-logika',data}),'application/json')};

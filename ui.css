@@ -1,7 +1,7 @@
 /* Ruang turnamen: meja hijau tua, bidak gading, kuningan. Benteng tumbuh mengikuti latihan hari ini. */
 :root{--bg:#0d2b2c;--card:#143a39;--ink:#f3efe2;--mute:#a9c3bb;--line:#2b5853;--acc:#e5ac45;--accink:#221600;--l:#ece4cc;--d:#4d8277;--bad:#ff9a8a;--good:#8ce6a5}
 html{color-scheme:dark}
-body{background:radial-gradient(120% 70% at 50% 0,#1a4a47,var(--bg) 70%) fixed;font:16px/1.55 Figtree,system-ui,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+body{background:radial-gradient(120% 70% at 50% 0,var(--surf),var(--bg) 70%) fixed;font:16px/1.55 Figtree,system-ui,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 #bg3d{opacity:.3}
 main{max-width:620px;padding:0 16px 16px}
 #nav,main>h1{display:none}
@@ -9,20 +9,20 @@ h1,h2,h3{font-family:'Bricolage Grotesque',Figtree,system-ui,sans-serif;text-wra
 h2{font-size:21px;margin:0 0 8px}h3{font-size:15px;margin:22px 0 8px;color:var(--mute);font-weight:600}
 .bar{display:flex;align-items:center;gap:10px;min-height:60px}.bar b{font:800 21px 'Bricolage Grotesque',system-ui;flex:1}
 .bar button{padding:6px 12px 6px 8px;display:flex;align-items:center;gap:4px}
-section{border:0;background:#143a39e8;border-radius:18px;padding:16px;box-shadow:0 14px 34px #0006}
+section{border:0;background:color-mix(in srgb,var(--card) 91%,transparent);border-radius:18px;padding:16px;box-shadow:0 14px 34px #0006}
 section.on{animation:none}
 #beranda{background:none;box-shadow:none;padding:0;backdrop-filter:none}
-button,select,input{min-height:44px;border-radius:12px;background:#1c4947;border-color:var(--line)}
+button,select,input{min-height:44px;border-radius:12px;background:var(--surf);border-color:var(--line)}
 input[type=checkbox]{min-height:0;width:20px;height:20px;accent-color:var(--acc);vertical-align:-4px}
-button{box-shadow:0 3px 0 #061a1b;font-weight:600}
+button{box-shadow:0 3px 0 color-mix(in srgb,var(--well) 60%,#000);font-weight:600}
 button:disabled{opacity:.45;cursor:default}
 button.on,button.pri{background:var(--acc);color:var(--accink);border-color:var(--acc)}
 #hab label{display:flex!important;gap:10px;align-items:center;min-height:44px}
 #pad{display:grid;grid-template-columns:repeat(5,1fr)}#pad button{font-size:20px;padding:4px}
 .sd{border-color:var(--mute);border-radius:4px}.sd div:nth-child(3n){border-right-color:var(--mute)}.sd div:nth-child(n+19):nth-child(-n+27),.sd div:nth-child(n+46):nth-child(-n+54){border-bottom-color:var(--mute)}
 .board{box-shadow:0 0 0 6px var(--frame,#5a3a22),0 10px 24px #0008;margin:6px 0 14px;width:calc(100% - 12px);margin-left:6px}
-#c3{background:radial-gradient(#24605a,#0b2425)}
-pre{background:#0a2223;font-size:14px;white-space:pre-wrap}
+#c3{background:radial-gradient(var(--surf-hi),var(--bg))}
+pre{background:var(--bg);font-size:14px;white-space:pre-wrap}
 /* beranda */
 .hero{display:flex;align-items:center;gap:12px;margin:4px 0 6px}
 .hero h2{font-size:29px;line-height:1.12;margin:0 0 6px}.hero p{margin:0;color:var(--mute)}
@@ -30,10 +30,10 @@ pre{background:#0a2223;font-size:14px;white-space:pre-wrap}
 .tower .fl{transition:filter .4s}.tower .fl.off{filter:grayscale(.75) brightness(.48)}
 .bar svg{width:20px;height:20px}
 .list{display:grid;gap:8px}
-.item{display:flex;align-items:center;gap:14px;text-align:left;width:100%;padding:12px 14px;background:#143a39e8;font-weight:400}
+.item{display:flex;align-items:center;gap:14px;text-align:left;width:100%;padding:12px 14px;background:color-mix(in srgb,var(--card) 91%,transparent);font-weight:400}
 .item svg{width:34px;height:34px;flex:none;color:var(--acc)}.item span{flex:1;min-width:0}.item b{display:block;font:700 17px 'Bricolage Grotesque',system-ui}.item small{color:var(--mute);font-size:13px}
 .item i{font-style:normal;font-size:13px;color:var(--good);white-space:nowrap}
-.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:#092021f2;border-top:1px solid var(--line)}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 95%,transparent);border-top:1px solid var(--line)}
 .dock button{flex:1;max-width:150px;background:none;border:0;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mute);padding:4px}
 .dock svg{width:24px;height:24px}.dock button[aria-current=page]{color:var(--acc);background:#e5ac451c}
 .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:#10302f;padding:10px 16px;border-radius:12px;font-weight:700;z-index:6;width:max-content;max-width:calc(100% - 32px);text-align:center}
@@ -55,29 +55,29 @@ html[data-dir=mundur]::view-transition-old(halaman){animation-name:keluar-kanan}
 @keyframes keluar-kanan{to{transform:perspective(1200px) translateX(75%) rotateY(75deg) scale(.8);opacity:0}}
 @keyframes masuk-kiri{from{transform:perspective(1200px) translateX(-75%) rotateY(-75deg) scale(.8);opacity:0}}
 /* permainan ruang dan refleks */
-.shape,#rt{background:#0d302f;border:1px solid var(--line);border-radius:14px}
+.shape,#rt{background:var(--bg);border:1px solid var(--line);border-radius:14px}
 #rt{width:min(70%,240px);margin:6px auto 12px;aspect-ratio:1}#rt svg,.shape svg{width:100%;height:100%;display:block}
 #ro{display:grid;grid-template-columns:1fr 1fr;gap:10px}.shape{padding:4px;min-width:0}.shape svg{aspect-ratio:1;height:auto}.shape small{display:block;font-weight:400;color:var(--mute)}
 .shape.benar{border:3px solid var(--good)}.shape.redup{opacity:.65}.spin{touch-action:none;cursor:grab}
-#sword{font:800 clamp(44px,15vw,72px) 'Bricolage Grotesque',system-ui;text-align:center;margin:18px 0;background:#061c1d;border-radius:14px;padding:14px}
+#sword{font:800 clamp(44px,15vw,72px) 'Bricolage Grotesque',system-ui;text-align:center;margin:18px 0;background:color-mix(in srgb,var(--well) 60%,#000);border-radius:14px;padding:14px}
 #sopt{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 #hb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
-.peg{display:flex;flex-direction:column-reverse;align-items:center;justify-content:flex-start;gap:2px;height:250px;padding:6px 2px;background:linear-gradient(90deg,transparent calc(50% - 4px),#7a5128 calc(50% - 4px) calc(50% + 4px),transparent calc(50% + 4px)) #0d302f}
+.peg{display:flex;flex-direction:column-reverse;align-items:center;justify-content:flex-start;gap:2px;height:250px;padding:6px 2px;background:linear-gradient(90deg,transparent calc(50% - 4px),#7a5128 calc(50% - 4px) calc(50% + 4px),transparent calc(50% + 4px)) var(--bg)}
 .peg small{order:-1;color:var(--mute)}.peg span{display:block;height:20px;flex:none;border-radius:8px;box-shadow:inset 0 -5px 0 #0004,0 2px 3px #0008}.peg.sel{border:3px solid var(--acc)}.peg.sel span:last-of-type{transform:translateY(-12px)}
-#gb{display:grid;gap:6px;max-width:420px;margin:10px auto}.tile{aspect-ratio:1;padding:0;min-width:0;font:800 24px 'Bricolage Grotesque',system-ui;background:#e9e1c8;color:#122f2e;box-shadow:0 5px 0 #8f8566}
+#gb{display:grid;gap:6px;max-width:420px;margin:10px auto}.tile{aspect-ratio:1;padding:0;min-width:0;font:800 24px 'Bricolage Grotesque',system-ui;background:#e9e1c8;color:var(--bg);box-shadow:0 5px 0 #8f8566}
 .tile.pas{background:#f6d58e}.tile.kosong{visibility:hidden}
 @media(max-width:350px){.tower{width:100px}.hero h2{font-size:25px}}
 
 /* ===== v4: penyempurnaan. Papan ivory di atas meja hijau, kuningan hanya untuk aksi utama ===== */
 :root{--hair:#f3efe21f;--surf:#1a4543;--surf-hi:#235452;--well:#0e2e2d;--brass-hi:#f6d58e;--paper:#f1ead6;--paper-ink:#10302f}
-section{border:1px solid var(--hair);background:linear-gradient(180deg,#174240f2,#133836f2);box-shadow:0 18px 40px #0007,inset 0 1px 0 #ffffff12;padding:18px}
+section{border:1px solid var(--hair);background:linear-gradient(180deg,color-mix(in srgb,var(--card) 95%,transparent),color-mix(in srgb,var(--card) 95%,transparent));box-shadow:0 18px 40px #0007,inset 0 1px 0 #ffffff12;padding:18px}
 #beranda{border:0;background:none;box-shadow:none;padding:0}
 section>h2{font-size:22px;font-weight:700;letter-spacing:-.01em;margin-bottom:12px}
 .mute{line-height:1.5}
 /* kontrol */
 button,select,input{min-height:46px;border:1px solid var(--hair);background:var(--surf);transition:transform .12s,box-shadow .12s,background-color .15s,filter .15s,border-color .15s}
-button{box-shadow:0 3px 0 #061a1b,inset 0 1px 0 #ffffff12}
-button:active{transform:translateY(3px);box-shadow:0 0 0 #061a1b}
+button{box-shadow:0 3px 0 color-mix(in srgb,var(--well) 60%,#000),inset 0 1px 0 #ffffff12}
+button:active{transform:translateY(3px);box-shadow:0 0 0 color-mix(in srgb,var(--well) 60%,#000)}
 @media(hover:hover){button:not(:disabled):hover{background:var(--surf-hi)}button.pri:not(:disabled):hover{filter:brightness(1.08);background:linear-gradient(var(--brass-hi),var(--acc))}}
 button.pri,button.on{background:linear-gradient(var(--brass-hi),var(--acc));color:var(--accink);border-color:#f6d58e80;box-shadow:0 3px 0 #8a5d12,0 8px 18px #e5ac4528,inset 0 1px 0 #fff9}
 button.pri:active,button.on:active{box-shadow:0 0 0 #8a5d12}
@@ -87,13 +87,13 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .bar button{background:transparent;box-shadow:none;min-height:40px}
 .bar button:active{transform:none}
 /* beranda */
-.item{border:1px solid var(--hair);border-radius:16px;background:linear-gradient(180deg,#174240f2,#133836f2);box-shadow:0 6px 16px #0004;gap:14px;transition:transform .15s,border-color .15s}
+.item{border:1px solid var(--hair);border-radius:16px;background:linear-gradient(180deg,color-mix(in srgb,var(--card) 95%,transparent),color-mix(in srgb,var(--card) 95%,transparent));box-shadow:0 6px 16px #0004;gap:14px;transition:transform .15s,border-color .15s}
 @media(hover:hover){.item:hover{transform:translateY(-2px);border-color:#e5ac4566}}
 .item svg{width:26px;height:26px;padding:10px;box-sizing:content-box;background:var(--well);border:1px solid var(--hair);border-radius:12px}
 .item i:not(.dots){padding:3px 10px;border-radius:99px;background:#8ce6a51f;font-weight:600}
 .dots{display:flex;gap:5px}.dots span{width:8px;height:8px;border-radius:50%;background:#ffffff26}.dots span.on{background:var(--acc);box-shadow:0 0 8px #e5ac4590}
 .hero h2{font-weight:800;letter-spacing:-.02em}
-.dock{background:#092021d9;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.dock{background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .dock button{border-radius:12px;min-height:52px}
 .dock button[aria-current=page]{color:var(--brass-hi);background:#e5ac4516;box-shadow:inset 0 2px 0 var(--acc)}
 /* status teks */
@@ -124,22 +124,21 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 @keyframes menang{50%{box-shadow:0 0 0 5px #e5ac45,0 0 40px #e5ac4599}}
 @media(prefers-reduced-motion:no-preference){.sd .err{animation:geleng .28s}@keyframes geleng{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}}
 #pad{gap:8px;margin:14px 0}
-#pad button{position:relative;min-height:54px;background:#ece4cc;color:#122f2e;border-color:#fff4;box-shadow:0 4px 0 #8f8566;font:800 24px 'Bricolage Grotesque',system-ui}
-#pad button:active{box-shadow:0 0 0 #8f8566}
-#pad button:not(:last-child)::after{content:attr(data-left);position:absolute;top:4px;right:8px;font:600 10px Figtree,system-ui;color:#5b6b62}
+#pad button{position:relative;min-height:54px;background:var(--paper);color:var(--paper-ink);border-color:#fff4;box-shadow:0 4px 0 color-mix(in srgb,var(--paper) 55%,#000);font:800 24px 'Bricolage Grotesque',system-ui}
+#pad button:active{box-shadow:0 0 0 transparent}
+#pad button:not(:last-child)::after{content:attr(data-left);position:absolute;top:4px;right:8px;font:600 10px Figtree,system-ui;color:var(--note)}
 #pad button.full{opacity:.3;pointer-events:none}
-#pad button:last-child{background:var(--surf);color:var(--ink);box-shadow:0 3px 0 #061a1b;font:600 15px Figtree,system-ui;border-color:var(--hair)}
-@media(hover:hover){#pad button:not(:last-child):not(.full):hover{background:#f6efd8}#pad button:last-child:hover{background:var(--surf-hi)}}
+#pad button:last-child{background:var(--surf);color:var(--ink);box-shadow:0 3px 0 color-mix(in srgb,var(--well) 60%,#000);font:600 15px Figtree,system-ui;border-color:var(--hair)}
+@media(hover:hover){#pad button:not(:last-child):not(.full):hover{background:color-mix(in srgb,var(--paper) 80%,#fff)}#pad button:last-child:hover{background:var(--surf-hi)}}
 #sst{min-height:3em;margin:12px 0 0;padding:10px 14px;border-radius:12px;background:var(--well);border:1px solid var(--hair);font-size:14px}
 #sst.bad{color:var(--bad);border-color:#ff9a8a66}#sst.good{color:var(--good);border-color:#8ce6a566}
 #sudoku>.row:not(#pad){display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#sudoku>.row:not(#pad) #shint{grid-column:1/-1}
 #sudoku>.row:not(#pad) select{width:100%}
 @media(min-width:900px){.tower{width:170px}#sudoku{max-width:540px}#sudoku .sd{max-width:440px;margin-inline:auto}.sstat{max-width:440px;margin-inline:auto}}
 /* benteng 3D */
 .tower3d{position:relative;width:150px;height:240px;flex:none;cursor:grab;touch-action:pan-y;border-radius:20px;outline-offset:4px;user-select:none;-webkit-user-select:none}
 .tower3d.grab{cursor:grabbing}
-.t3hint{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:600;color:var(--mute);background:#0a2223cc;border:1px solid var(--hair);padding:3px 10px;border-radius:99px;pointer-events:none;transition:opacity .4s}
+.t3hint{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:600;color:var(--mute);background:color-mix(in srgb,var(--bg) 80%,transparent);border:1px solid var(--hair);padding:3px 10px;border-radius:99px;pointer-events:none;transition:opacity .4s}
 @media(min-width:900px){.tower3d{width:300px;height:440px}}
 @media(max-width:350px){.tower3d{width:112px;height:190px}}
 

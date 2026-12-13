@@ -149,8 +149,8 @@ const add=n=>{xp+=n;store('xp',xp);head()};
 const snd=el('p',$('english'));snd.className='mute';snd.setAttribute('role','status');
 const TS=window.speechSynthesis;if(TS)TS.getVoices();
 const fail='Suara tidak keluar. Cek volume dan mode senyap, pasang suara bahasa Inggris di pengaturan text-to-speech HP, atau coba buka lewat Chrome.';
-const say=(t,r)=>{if(!TS){snd.textContent=fail;return false}try{TS.cancel();TS.resume();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=r||.9;const v=TS.getVoices().find(v=>/^en[-_]US/i.test(v.lang))||TS.getVoices().find(v=>/^en/i.test(v.lang));if(v)u.voice=v;
-let ok=false;u.onstart=()=>{ok=true;snd.textContent=''};u.onerror=x=>{if(x.error!='interrupted'&&x.error!='canceled')snd.textContent=fail};setTimeout(()=>{if(!ok&&!TS.speaking)snd.textContent=fail},2500);TS.speak(u);return true}catch(x){snd.textContent=fail;return false}};
+const say=(t,r)=>BLSpeak.say(t,r,snd,fail);
+BLSpeak.panel($('english'));
 const tes=el('button',$('english'),'Tes suara');tes.onclick=()=>say('Hello. If you can hear this, the sound works.');
 const clr=()=>box.innerHTML='';
 function quiz(to,list,done){let i=0,ok=0;const d=el('div',to);(function next(){d.innerHTML='';if(i==list.length){el('p',d,'Skor '+ok+' dari '+list.length+'.').className='good';done&&done(ok);return}
@@ -160,7 +160,7 @@ Kosakata(){clr();const lv=store('vocab')||{},now=Date.now();const due=V.filter(v
 if(!due.length){el('p',box,'Semua kartu sudah diulang. Kembali lagi besok.');return}
 const w=due[Math.random()*due.length|0];el('p',box,due.length+' kartu perlu dipelajari. Ketuk kartu untuk membalik.').className='mute';
 const f=el('div',box);f.className='flip';f.tabIndex=0;const in_=el('div',f),a=el('div',in_,w[0]),b=el('div',in_);a.className='face';b.className='face bk';el('b',b,w[1]);el('div',b,w[2]);f.onclick=()=>f.classList.toggle('on');f.onkeydown=e=>{if(e.key=='Enter')f.onclick()};
-const row=el('div',box);row.className='row';el('button',row,'Dengarkan').onclick=()=>say(w[0]+'. '+w[2]);
+const row=el('div',box);row.className='row';el('button',row,'Dengarkan').onclick=()=>say(w[0]+'. '+w[2]);el('button',row,'Per kata').onclick=()=>BLSpeak.words(w[2]);el('button',row,'Eja huruf').onclick=()=>BLSpeak.spell(w[0]);if(BLSpeak.guide(w[0]))el('p',box,BLSpeak.guide(w[0]));
 const mark=ok=>{const n=ok?Math.min(5,((lv[w[0]]||[0])[0])+1):0;lv[w[0]]=[n,now+[0,1,2,4,7,14][n]*864e5];if(!ok)lv[w[0]][1]=now;store('vocab',lv);if(ok)add(3);M.Kosakata()};
 el('button',row,'Belum hafal').onclick=()=>mark(false);const y=el('button',row,'Sudah hafal');y.className='pri';y.onclick=()=>mark(true)},
 Grammar(){clr();const s=el('select',box);G.forEach((t,i)=>el('option',s,t[0]).value=i);const d=el('div',box),go=()=>{d.innerHTML='';el('p',d,G[s.value][1]);quiz(d,G[s.value][2])};s.onchange=go;go()},

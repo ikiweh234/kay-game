@@ -34,9 +34,9 @@ open.onclick=()=>{record();const h=load('hist')||{},sum=d=>(h[d]||[]).reduce((a,
 if(!$('shint'))return;
 const row=$('shint').parentNode,btn=(t,fn)=>{const b=mk('button',row,t);b.type='button';b.onclick=fn};
 /* puzzle harian: acak berbenih tanggal, sama untuk semua pemain */
-btn('Puzzle hari ini',()=>{let a=+day().replace(/-/g,'');rnd=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+btn('Puzzle hari ini',()=>{const utc=new Date().toISOString().slice(0,10);let a=+utc.replace(/-/g,'');rnd=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
  try{S=make(+$('slv').value)}finally{rnd=Math.random}
- A=S.p.slice();N=A.map(()=>new Set());ss=-1;done=used=lost=false;L=3;t0=Date.now();$('sd').style.visibility='';sdraw();sm('Puzzle '+day()+'. Semua pemain di tingkat ini mendapat soal yang sama.')});
+ A=S.p.slice();N=A.map(()=>new Set());ss=-1;done=lost=false;used=true;L=3;t0=Date.now();$('sd').style.visibility='';sdraw();sm('Puzzle '+utc+' (UTC). Semua pemain di tingkat ini mendapat soal yang sama. Waktunya tidak dihitung sebagai rekor.')});
 /* petunjuk teknik: angka tunggal dan posisi tunggal */
 btn('Petunjuk teknik',()=>{if(!S||done||$('sd').style.visibility)return;
  if(A.some((v,i)=>v&&v!==S.s[i]))return sm('Hapus dulu angka yang salah.','bad');
@@ -53,7 +53,7 @@ btn('Petunjuk teknik',()=>{if(!S||done||$('sd').style.visibility)return;
  let left,last=Date.now();const reset=()=>{left={w:sel.value*60000,b:sel.value*60000};$('bd').style.pointerEvents=''};sel.onchange=reset;reset();
  const f=ms=>Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0');
  setInterval(()=>{const now=Date.now(),dt=now-last;last=now;if(!+sel.value){out.textContent='';return}if(!g.history().length)reset();
-  else if(!g.game_over()&&left.w>0&&left.b>0&&$('catur').classList.contains('on')){const t=g.turn();left[t]=Math.max(0,left[t]-dt);if(!left[t]){$('bd').style.pointerEvents='none';$('cst').textContent='Waktu '+(t==='w'?'putih':'hitam')+' habis.'}}
+  else if(!g.game_over()&&left.w>0&&left.b>0&&$('catur').classList.contains('on')){const t=g.turn();if(t!==$('side').value){out.textContent='Putih '+f(left.w)+' | Hitam '+f(left.b);return}left[t]=Math.max(0,left[t]-dt);if(!left[t]){$('bd').style.pointerEvents='none';$('cst').textContent='Waktu '+(t==='w'?'putih':'hitam')+' habis.'}}
   out.textContent='Putih '+f(left.w)+' | Hitam '+f(left.b)},250)})();
 
 /* latihan taktik: skakmat satu langkah */

@@ -1,0 +1,15 @@
+/* Satu aturan tata letak HP untuk semua halaman. */
+/* bidak mengikuti ukuran kotak, bukan lebar layar */
+.board{container-type:inline-size;grid-template-rows:repeat(8,minmax(0,1fr))}
+.board .sq{font-size:9.6cqw;min-height:0;overflow:hidden;aspect-ratio:auto}
+@media (max-width:600px){
+  main{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+  section .row>select:not(#slv,#side){grid-column:1/-1}
+  #english>button{display:block;width:100%;min-height:46px}
+  section .row>select:not(#slv,#side)~button:only-of-type{grid-column:1/-1}
+  section .row>span:empty{display:none}
+  section .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+  section .row>*{width:100%;min-width:0;margin:0}
+  section .row>:is(button,select,input){min-height:46px;padding:8px 10px;line-height:1.25}
+  section .row>:last-child:nth-child(odd),section .row>:is(p,div,label){grid-column:1/-1}
+}
