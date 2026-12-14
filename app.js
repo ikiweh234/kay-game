@@ -97,6 +97,7 @@ function engine() {
       sel = m[1];
       cdraw();
       $('cst').textContent = 'Saran: ' + m[1] + ' → ' + m[2];
+      document.dispatchEvent(new CustomEvent('bl:hint', { detail: { from: m[1], to: m[2] } }));
       return;
     }
     last = g.move({ from: m[1], to: m[2], promotion: m[3] || 'q' });

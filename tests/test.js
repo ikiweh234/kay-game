@@ -393,3 +393,36 @@ console.log('Soal tambahan dan petunjuk lanjutan lulus.');
   });
   console.log('Tes petunjuk geser lulus (solusi eksak ' + exact + ', cadangan lapis demi lapis ' + cadangan + ').');
 }
+
+/* review.js: klasifikasi langkah (brilian sampai blunder) */
+{
+  const c2 = { Chess: ctx.Chess };
+  vm.createContext(c2);
+  vm.runInContext(read('review.js'), c2);
+  const R = c2.BLReview;
+  assert(R, 'BLReview tidak terpasang');
+  assert(Math.abs(R.wp(0) - 50) < 1e-9, 'wp(0) harus 50');
+  assert(R.wp(300) > 70 && R.wp(-300) < 30, 'wp harus naik terhadap skor');
+  const S = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  const mv = { from: 'e2', to: 'e4' };
+  /* skor v dari sudut pandang pihak yang jalan */
+  assert.strictEqual(R.classify({ fen: S, v: 20, best: 'e2e4' }, { v: -20 }, mv).cls, 'best', 'langkah terbaik');
+  assert.strictEqual(R.classify({ fen: S, v: 20, best: 'd2d4' }, { v: -25 }, mv).cls, 'best', 'selisih kecil = terbaik');
+  assert.strictEqual(R.classify({ fen: S, v: 20, best: 'd2d4' }, { v: 120 }, mv).cls, 'mistake', 'turun ~13%: kesalahan');
+  assert.strictEqual(R.classify({ fen: S, v: 20, best: 'd2d4' }, { v: 0 }, mv).cls, 'excellent', 'turun ~2%: sangat bagus');
+  assert.strictEqual(R.classify({ fen: S, v: 20, best: 'd2d4' }, { v: 20 }, mv).cls, 'good', 'turun ~4%: bagus');
+  assert.strictEqual(R.classify({ fen: S, v: 20, best: 'd2d4' }, { v: 60 }, mv).cls, 'inacc', 'turun ~7%: kurang tepat');
+  assert.strictEqual(R.classify({ fen: S, v: 20, best: 'd2d4' }, { v: 700 }, mv).cls, 'blunder', 'turun besar: blunder');
+  /* pengorbanan: benteng ke petak yang diserang pion tanpa dukungan = korban; tukar pion = bukan */
+  const f1 = '4k3/1p6/8/8/8/8/8/R3K3 w - - 0 1';
+  assert(R.sacrifice(f1, { from: 'a1', to: 'a6' }), 'Ra6 (dimakan pion b) harus dihitung korban');
+  assert(!R.sacrifice(f1, { from: 'a1', to: 'a2' }), 'Ra2 aman, bukan korban');
+  const f2 = '4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1';
+  assert(!R.sacrifice(f2, { from: 'e4', to: 'd5' }), 'mengambil pion bukan korban');
+  /* brilian: langkah terbaik + korban + posisi sesudahnya masih sehat; tidak berlaku bila sudah menang telak */
+  assert.strictEqual(R.classify({ fen: f1, v: 0, best: 'a1a6' }, { v: 0 }, { from: 'a1', to: 'a6' }).cls, 'brilliant');
+  assert.strictEqual(R.classify({ fen: f1, v: 900, best: 'a1a6' }, { v: 0 }, { from: 'a1', to: 'a6' }).cls, 'best', 'sudah menang telak bukan brilian');
+  assert.strictEqual(R.classify({ fen: f1, v: 0, best: 'e1d1' }, { v: 400 }, { from: 'a1', to: 'a6' }).cls, 'blunder', 'korban yang merugikan bukan brilian');
+  assert(R.acc(0) > 99 && R.acc(30) < 40, 'akurasi menurun terhadap kerugian');
+  console.log('Tes klasifikasi langkah lulus.');
+}

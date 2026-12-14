@@ -189,29 +189,31 @@
     R3.setSize(w, w, false);
     place();
     R3.render(scene, cam);
+    document.dispatchEvent(new Event('bl:paint3'));
   }
-  window.draw3 = () => {
+  /* G, S, L: posisi, kotak terpilih, langkah terakhir (bawaan: permainan aktif; tinjauan memakai posisi lain) */
+  window.draw3 = (G = g, S = sel, L = last) => {
     pieces.clear();
     marks.children.forEach((m) => m.material.dispose());
     marks.clear();
-    g.board().forEach((row, r) =>
+    G.board().forEach((row, r) =>
       row.forEach((p, f) => {
         if (!p) return;
         const s = 'abcdefgh'[f] + (8 - r),
           o = piece(p.type, p.color),
           [x, z] = sqpos(s);
-        o.position.set(x, s == sel ? 0.3 : 0, z);
+        o.position.set(x, s == S ? 0.3 : 0, z);
         o.userData.s = s;
         pieces.add(o);
       }),
     );
-    if (last) {
-      mark(last.from, sq, 0xffd34d, 0.012, 0.45);
-      mark(last.to, sq, 0xffd34d, 0.012, 0.45);
+    if (L) {
+      mark(L.from, sq, 0xffd34d, 0.012, 0.45);
+      mark(L.to, sq, 0xffd34d, 0.012, 0.45);
     }
-    if (sel) {
-      mark(sel, sq, 0xffb547, 0.022, 0.75);
-      g.moves({ square: sel, verbose: true }).forEach((m) => mark(m.to, dot, 0x3dffa0, 0.05, 0.85));
+    if (S) {
+      mark(S, sq, 0xffb547, 0.022, 0.75);
+      G.moves({ square: S, verbose: true }).forEach((m) => mark(m.to, dot, 0x3dffa0, 0.05, 0.85));
     }
     paint();
   };
@@ -222,6 +224,28 @@
   };
   const c = $('c3'),
     ray = new T.Raycaster();
+  /* untuk panah dan ikon di review.js: titik layar (0..1) pusat kotak, dan kotak di bawah kursor */
+  window.pt3 = (s) => {
+    cam.updateMatrixWorld();
+    const v = (q) => {
+      const [x, z] = sqpos(q),
+        p = new T.Vector3(x, 0, z).project(cam);
+      return [(p.x + 1) / 2, (1 - p.y) / 2];
+    };
+    const [x, y] = v(s),
+      a = v(String.fromCharCode(s.charCodeAt(0) + (s[0] == 'h' ? -1 : 1)) + s[1]),
+      b = v(s[0] + (+s[1] + (s[1] == '8' ? -1 : 1)));
+    return { x, y, u: (Math.hypot(x - a[0], y - a[1]) + Math.hypot(x - b[0], y - b[1])) / 2 };
+  };
+  window.sq3 = (cx, cy) => {
+    const b = c.getBoundingClientRect();
+    ray.setFromCamera(new T.Vector2(((cx - b.left) / b.width) * 2 - 1, 1 - ((cy - b.top) / b.height) * 2), cam);
+    const hit = ray.intersectObjects([...pieces.children, ...tiles], true)[0];
+    if (!hit) return null;
+    let o = hit.object;
+    while (!o.userData.s) o = o.parent;
+    return o.userData.s;
+  };
   let down = null;
   c.onpointerdown = (e) => {
     down = { x: e.clientX, y: e.clientY, yaw, tilt, moved: false };

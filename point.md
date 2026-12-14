@@ -1,4 +1,4 @@
-# Benteng Logika: catatan serah terima (v27)
+# Benteng Logika: catatan serah terima (v30)
 
 ## Tujuan pemilik proyek
 Game asah otak yang benar-benar menantang (strategi dan pola), ditambah belajar bahasa Inggris, dengan tampilan 3D yang menarik. Bahasa antarmuka: Indonesia.
@@ -25,7 +25,8 @@ https://claude.ai/artifact/VUS7yncHNhQfiMXo62TTBP (privat, hanya pemilik, kecual
 | three-ui.js | Papan catur 3D dan latar 3D |
 | suara.js | Suara English studio (`BLSpeak`): pilih suara, kecepatan, panduan cara baca |
 | english.js | English studio: kosakata, grammar, dikte, bacaan |
-| analysis.js | Simpan permainan dan analisis kesalahan catur |
+| analysis.js | Simpan permainan dan analisis kesalahan catur; di akhir menembakkan event `bl:review` |
+| review.js | Klasifikasi langkah (`BLReview.classify`), ikon di papan, panah analisis, panel tinjauan |
 | games.js | Rotasi balok 3D, Stroop, Menara Hanoi, puzzle geser |
 | ui.js | Beranda, menu bawah, misi harian (benteng 4 lantai), navigasi `#hash`, transisi halaman |
 | extra.js | Pengaturan (warna aplikasi, suara, getar), ekspor/impor cadangan, unduh PGN, Sudoku: urungkan, catatan otomatis, jeda; daftar service worker |
@@ -93,3 +94,10 @@ Di folder proyek: `python3 -m http.server 8000`, lalu buka http://localhost:8000
 - Lisensi: kode aplikasi GPL-3.0-or-later (`LICENSE`, `NOTICE`), kompatibel dengan Stockfish GPL v3, chess.js (BSD), Three.js (MIT), font (OFL). Bukan nasihat hukum.
 - Perawatan: `npm install`, lalu `npm test` (tes logika + uji asap jsdom yang memuat semua skrip sesuai urutan di index.html). `npm run format` merapikan kode dengan Prettier (stockfish.js, chess.js, vendor/ tidak disentuh). Pola tes yang memotong kode sumber bergantung pada format Prettier; jalankan `npm test` setelah memformat.
 - Urutan skrip di index.html tetap penting (global `$`, `el`, `store`, `Q` dari app.js dipakai skrip berikutnya). Memecahnya menjadi modul belum dilakukan.
+
+## Catatan v30
+- Panah analisis: klik kanan lalu seret di papan (2D dan 3D), Shift = merah, seret ke kotak yang sama = lingkaran, ulangi = hapus. Di layar sentuh pakai tombol "Mode panah". Panah hilang saat posisi berubah atau klik kiri di papan. Petunjuk kini juga menggambar panah hijau (event `bl:hint` dari app.js).
+- Klasifikasi langkah: setelah "Analisis kesalahanku", `analysis.js` menghitung kelas tiap langkah (kedua pihak) lewat `BLReview.classify` dan mengirim event `bl:review`. Kelas dari turunnya peluang menang (rumus logistik, skor Stockfish kedalaman 11): terbaik (langkah engine atau selisih <= 0,5), sangat bagus (<= 2), bagus (<= 5), kurang tepat `?!` (<= 10), kesalahan `?` (<= 20), blunder `??` (> 20). Brilian `!!` = langkah terbaik/sangat bagus yang mengorbankan materi (>= 2 poin dalam 3 ply), posisi sesudahnya tidak lebih buruk dari -50 cp, dan sebelumnya belum menang telak (< 300 cp). Belum ada kelas "Great" dan "Book".
+- Tinjauan: panel di bawah tombol Analisis (akurasi perkiraan, daftar langkah berikon, tombol ⏮ ◀ ▶ ⏭, keyboard ← →). Papan menampilkan posisi tinjauan (`render` dibungkus di review.js); untuk 3D `draw3(G, S, L)` menerima posisi lain, dan three-ui.js mengekspor `pt3` (titik layar kotak) dan `sq3` (kotak di bawah kursor).
+- Lapisan gambar adalah satu `<svg id="ov">` di dalam `#catur` yang diposisikan di atas papan aktif (2D atau 3D). Jangan membungkus `#c3`/`#bd` dengan elemen lain: tata letak grid di ui.css dan urutan di ui.js bergantung pada keduanya sebagai anak langsung `#catur`.
+- Belum diuji di browser sungguhan: posisi panah/ikon di 3D (hanya diuji di jsdom dengan data sintetis).

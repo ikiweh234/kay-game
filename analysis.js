@@ -84,15 +84,18 @@
     };
     const finish = () => {
       stop();
-      const bad = [];
+      const bad = [],
+        R = window.BLReview,
+        res = R ? moves.map((m, k) => R.classify(pos[k], pos[k + 1], m)) : null;
       moves.forEach((m, k) => {
         if (m.color != who) return;
         const loss = pos[k].v + pos[k + 1].v,
           b = pos[k].best;
-        if (loss < 80 || !b || b == m.from + m.to + (m.promotion || '')) return;
+        if (!b || b == m.from + m.to + (m.promotion || '')) return;
+        if (res ? !R.BURUK.includes(res[k].cls) : loss < 80) return;
         const t = new Chess(pos[k].fen),
           x = t.move({ from: b.slice(0, 2), to: b.slice(2, 4), promotion: b[4] || 'q' });
-        bad.push({ k, m, loss, x: x ? x.san : b });
+        bad.push({ k, m, loss, x: x ? x.san : b, cls: res && res[k].cls });
       });
       bad.sort((a, b) => b.loss - a.loss);
       st.textContent = bad.length ? 'Kesalahan terbesarmu:' : 'Tidak ada kesalahan besar. Bagus.';
@@ -106,12 +109,19 @@
               ((b.k >> 1) + 1) +
               ': ' +
               b.m.san +
-              (b.loss >= 300 ? ' (blunder)' : b.loss >= 150 ? ' (kesalahan)' : ' (kurang tepat)') +
+              (b.cls
+                ? ' (' + R.NAMA[b.cls].toLowerCase() + ')'
+                : b.loss >= 300
+                  ? ' (blunder)'
+                  : b.loss >= 150
+                    ? ' (kesalahan)'
+                    : ' (kurang tepat)') +
               '. Lebih baik: ' +
               b.x +
               '.',
           ),
         );
+      if (res) document.dispatchEvent(new CustomEvent('bl:review', { detail: { moves, pos, res, who } }));
     };
     w.postMessage('uci');
     next();

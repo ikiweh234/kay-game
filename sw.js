@@ -1,4 +1,4 @@
-const C = 'benteng-v29';
+const C = 'benteng-v30';
 const FILES = [
   './',
   'index.html',
@@ -11,6 +11,7 @@ const FILES = [
   'three-ui.js',
   'english.js',
   'analysis.js',
+  'review.js',
   'games.js',
   'ui.js',
   'extra.js',

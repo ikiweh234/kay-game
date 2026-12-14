@@ -171,3 +171,15 @@ p.good::before,span.good::before{content:"✓ "}p.bad::before,span.bad::before{c
 .set{max-height:85vh;overflow-y:auto}
 
 .bk-note{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:60;max-width:520px;margin:0 auto;padding:12px 14px;border-radius:12px;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 24px #0006;font-size:14px;line-height:1.4}.bk-note button{margin:8px 8px 0 0}
+
+/* tinjauan permainan: panah analisis dan ikon klasifikasi langkah (review.js) */
+#catur{position:relative}
+#ov{position:absolute;pointer-events:none;z-index:3;overflow:visible}
+#catur>#ov{grid-column:auto;grid-row:auto}
+#catur.arm #bd,#catur.arm #c3{touch-action:none;cursor:crosshair}
+#arw[aria-pressed=true]{background:var(--acc);color:var(--accink)}
+.rvp{margin-top:10px}
+.rvs{display:flex;flex-wrap:wrap;gap:6px}
+.rvc{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;font-size:.9rem}
+.rvc.on{outline:2px solid var(--acc)}
+.rvc i{font-style:normal;font-weight:800;font-size:.7rem;line-height:1;min-width:1.7em;text-align:center;padding:3px 4px;border-radius:99px}
