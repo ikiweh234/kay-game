@@ -466,6 +466,8 @@
         'bl_hsave',
         'bl_geser',
         'bl_sudo',
+        'bl_arwk',
+        'bl_anp',
       ] /* kunci yang ditulis aplikasi sendiri saat dibuka, belum tentu ada progres */,
       hasData = keys().some((k) => !AUTO.includes(k));
     if (!c.t && !get('bl_cad')) put_('bl_cad', c);

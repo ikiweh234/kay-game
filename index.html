@@ -39,14 +39,28 @@
         </div>
         <div class="row">
           <button id="v3">Tampilan 2D</button><button id="arw" aria-pressed="false">Mode panah: mati</button
-          ><button id="arwc">Hapus panah</button><span class="mute" id="v3h">Geser papan untuk memutar.</span
-          ><span class="mute" id="arwh">Panah: klik kanan lalu seret di papan (Shift = merah). Di HP, nyalakan Mode panah.</span>
+          ><span class="arwk" id="arwk" role="group" aria-label="Warna panah"
+            ><button type="button" data-k="" aria-pressed="true" aria-label="Warna otomatis (Shift, Ctrl, Alt)">Auto</button
+            ><button type="button" data-k="y" class="k-y" aria-pressed="false" aria-label="Warna kuning"></button
+            ><button type="button" data-k="g" class="k-g" aria-pressed="false" aria-label="Warna hijau"></button
+            ><button type="button" data-k="r" class="k-r" aria-pressed="false" aria-label="Warna merah"></button
+            ><button type="button" data-k="b" class="k-b" aria-pressed="false" aria-label="Warna biru"></button></span
+          ><button id="arwr" aria-pressed="false">Cek aturan gerak: mati</button><button id="arwc">Hapus panah</button><span class="mute" id="v3h">Geser papan untuk memutar.</span
+          ><span class="mute" id="arwh">Panah seperti Chess.com: klik kanan lalu seret (kuning; Shift hijau, Ctrl merah, Alt biru). Klik kanan tanpa seret menyorot kotak. Klik kiri menghapus. Di HP, nyalakan Mode panah lalu pilih warnanya.</span>
         </div>
         <canvas id="c3"></canvas>
         <div class="board" id="bd"></div>
         <p id="cst"></p>
         <p class="mute" id="pgn"></p>
-        <div class="row"><button id="ana">Analisis kesalahanku</button></div>
+        <div class="row">
+          <button id="ana">Analisis kesalahanku</button
+          ><select id="anp" aria-label="Kecepatan analisis">
+            <option value="auto">Kecepatan: otomatis</option>
+            <option value="fast">Cepat (sekitar 45 detik)</option>
+            <option value="bal">Seimbang (sekitar 1,5 menit)</option>
+            <option value="deep">Teliti (sampai 4 menit)</option></select
+          ><span class="mute" id="anph"></span>
+        </div>
         <div id="anr"></div>
         <p class="mute">
           Kode aplikasi berlisensi GPL v3 atau lebih baru (<a href="LICENSE">teks lisensi</a>, <a href="NOTICE">pemberitahuan pihak ketiga</a>). Engine: Stockfish 10 (GPL, <a href="LICENSE-stockfish.txt">teks lisensi</a>). Ini bukan tiruan gaya
@@ -217,6 +231,7 @@
     <script src="suara.js"></script>
     <script src="english.js"></script>
     <script src="analysis.js"></script>
+    <script src="openings.js"></script>
     <script src="review.js"></script>
     <script src="games.js"></script>
     <script src="latihan.js"></script>

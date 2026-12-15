@@ -33,6 +33,17 @@
       out.innerHTML = '';
     }),
   );
+  /* pilihan kecepatan analisis (kunci bl_anp) */
+  const hint = () => {
+    const v = $('anp').value;
+    $('anph').textContent = v == 'fast' ? 'Lebih cepat, sedikit kurang akurat.' : v == 'deep' ? 'Paling akurat, bisa lama di HP.' : '';
+  };
+  if (['auto', 'fast', 'bal', 'deep'].includes(store('anp'))) $('anp').value = store('anp');
+  $('anp').onchange = () => {
+    store('anp', $('anp').value);
+    hint();
+  };
+  hint();
   $('ana').onclick = () => {
     const moves = g.history({ verbose: true });
     out.innerHTML = '';
@@ -48,10 +59,28 @@
       r.move(m.san);
       pos.push({ fen: r.fen(), over: r.game_over(), mate: r.in_checkmate() });
     });
+    const R0 = window.BLReview,
+      bookN = R0 ? R0.bookPlies(moves).n : 0; /* langkah buku tidak perlu dianalisis */
+    /* profil kecepatan: waktu per posisi menyesuaikan jumlah posisi supaya permainan panjang tidak terlalu lama */
+    const need = pos.filter((p, k) => k >= bookN && !p.over).length,
+      env = {
+        touch: !!(window.matchMedia && matchMedia('(pointer:coarse)').matches),
+        cores: navigator.hardwareConcurrency,
+        mem: navigator.deviceMemory,
+      },
+      P = R0 ? R0.plan($('anp').value, need, env) : { key: 'deep', depth: 12, ms: 4000 };
     let i = 0,
-      score = 0;
+      sc = {},
+      done = 0,
+      t0 = Date.now();
     const st = el('p', out),
-      who = me;
+      who = me,
+      kill = el('button', out, 'Hentikan analisis');
+    kill.onclick = () => {
+      stop();
+      kill.remove();
+      st.textContent = 'Analisis dihentikan.';
+    };
     w = new Worker('stockfish.js');
     w.onerror = () => {
       stop();
@@ -59,34 +88,45 @@
     };
     const next = () => {
       if (i == pos.length) return finish();
-      st.textContent = 'Menganalisis posisi ' + (i + 1) + ' dari ' + pos.length + '…';
+      const sisa = done > 2 ? Math.max(1, Math.round((((Date.now() - t0) / done) * (need - done)) / 1000)) : null;
+      st.textContent =
+        'Menganalisis posisi ' + (i + 1) + ' dari ' + pos.length + (sisa ? ' (sisa sekitar ' + (sisa >= 90 ? Math.round(sisa / 60) + ' menit' : sisa + ' detik') + ')' : '') + '…';
       const p = pos[i];
+      if (i < bookN) {
+        p.v = 0;
+        i++;
+        return next();
+      }
       if (p.over) {
         p.v = p.mate ? -2000 : 0;
         i++;
         return next();
       }
-      score = 0;
+      sc = {};
       w.postMessage('position fen ' + p.fen);
-      w.postMessage('go depth 11');
+      w.postMessage('go depth ' + P.depth + ' movetime ' + P.ms);
     };
     w.onmessage = (e) => {
       const s = String(e.data);
       let m;
       if ((m = s.match(/score (cp|mate) (-?\d+)/)))
-        score = m[1] == 'cp' ? Math.max(-2000, Math.min(2000, +m[2])) : +m[2] > 0 ? 2000 : -2000;
+        sc[+((s.match(/multipv (\d+)/) || [])[1] || 1)] =
+          m[1] == 'cp' ? Math.max(-2000, Math.min(2000, +m[2])) : +m[2] > 0 ? 2000 : -2000;
       else if ((m = s.match(/^bestmove (\S+)/))) {
-        pos[i].v = score;
+        pos[i].v = sc[1] || 0;
+        pos[i].v2 = sc[2]; /* skor langkah terbaik kedua (MultiPV 2); kosong jika hanya satu langkah legal */
         pos[i].best = m[1];
+        done++;
         i++;
         next();
       }
     };
     const finish = () => {
       stop();
+      kill.remove();
       const bad = [],
         R = window.BLReview,
-        res = R ? moves.map((m, k) => R.classify(pos[k], pos[k + 1], m)) : null;
+        res = R ? moves.map((m, k) => (k < bookN ? { cls: 'book', loss: 0 } : R.classify(pos[k], pos[k + 1], m))) : null;
       moves.forEach((m, k) => {
         if (m.color != who) return;
         const loss = pos[k].v + pos[k + 1].v,
@@ -124,6 +164,7 @@
       if (res) document.dispatchEvent(new CustomEvent('bl:review', { detail: { moves, pos, res, who } }));
     };
     w.postMessage('uci');
+    w.postMessage('setoption name MultiPV value 2');
     next();
   };
 })();

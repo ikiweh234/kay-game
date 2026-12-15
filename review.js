@@ -4,16 +4,21 @@
   const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
   const NAMA = {
     brilliant: 'Brilian',
+    great: 'Hebat',
     best: 'Terbaik',
     excellent: 'Sangat bagus',
     good: 'Bagus',
+    book: 'Buku',
     inacc: 'Kurang tepat',
     mistake: 'Kesalahan',
     blunder: 'Blunder',
   };
-  const SIM = { brilliant: '!!', best: '★', inacc: '?!', mistake: '?', blunder: '??' };
+  const SIM = { brilliant: '!!', great: '!', best: '★', book: '', inacc: '?!', mistake: '?', blunder: '??' };
+  const CHIP = Object.assign({}, SIM, { book: '📖' });
   const WARNA = {
     brilliant: '#1baca6',
+    great: '#749bbf',
+    book: '#a88865',
     best: '#81b64c',
     inacc: '#f7c631',
     mistake: '#ffa459',
@@ -59,36 +64,129 @@
                 ? 'mistake'
                 : 'blunder';
     if ((cls == 'best' || cls == 'excellent') && p0.v < 300 && -p1.v > -50 && sacrifice(p0.fen, m)) cls = 'brilliant';
+    /* hebat: langkah terbaik engine yang jauh lebih baik daripada alternatif terbaik berikutnya (butuh MultiPV 2), posisi belum menang telak */
+    else if (isBest && p0.v2 != null && wp(p0.v) - wp(p0.v2) >= 15 && wp(p0.v) < 90) cls = 'great';
     return { cls, loss };
+  }
+  /* aturan gerak: bolehkah bidak di a (warna apa pun, tanpa menunggu gilirannya) bergerak ke b pada posisi fen?
+     Dipakai untuk panah: kuda berbentuk L, pion maju 1 (2 dari baris awal) dan makan serong, dst. */
+  const PN = { p: 'Pion', n: 'Kuda', b: 'Gajah', r: 'Benteng', q: 'Menteri', k: 'Raja' };
+  function canMove(fen, a, b) {
+    const t = new Chess(fen),
+      p = t.get(a);
+    if (!p) return { ok: false, why: 'Panah harus dimulai dari kotak yang ada bidaknya.' };
+    const f = fen.split(' ');
+    if (f[1] != p.color) f[3] = '-';
+    f[1] = p.color;
+    const u = new Chess(f.join(' '));
+    if (!u.get(a)) return { ok: true };
+    return u.moves({ square: a, verbose: true }).some((m) => m.to == b)
+      ? { ok: true }
+      : { ok: false, why: PN[p.type] + ' tidak bisa bergerak ke ' + b + ' (tidak sesuai aturan geraknya).' };
+  }
+  /* buku pembukaan: posisi dicocokkan dari tiga kolom pertama FEN (tanpa en passant), jadi transposisi ikut dikenali */
+  const kf = (fen) => fen.split(' ').slice(0, 3).join(' ');
+  let BK = null;
+  function bookMap() {
+    if (BK) return BK;
+    BK = new Map();
+    const add = (name, sans) => {
+      const c = new Chess();
+      BK.set(kf(c.fen()), '');
+      sans.forEach((x, i) => {
+        if (!c.move(x)) return (sans.length = 0);
+        const k = kf(c.fen());
+        if (!BK.get(k) || i == sans.length - 1) BK.set(k, name);
+      });
+    };
+    if (typeof BL_OPEN !== 'undefined')
+      BL_OPEN.split('\n').forEach((l) => {
+        const [n, m] = l.split('|');
+        if (m) add(n, m.trim().split(/\s+/));
+      });
+    if (typeof O !== 'undefined') O.forEach((o) => add(o[0].replace(/ \(.*\)$/, ''), o[2].split(' ')));
+    return BK;
+  }
+  const bookName = (fen) => bookMap().get(kf(fen)) || '';
+  /* jumlah langkah awal yang masih buku, dan nama pembukaan terakhir */
+  function bookPlies(moves) {
+    const bm = bookMap(),
+      c = new Chess();
+    let n = 0,
+      name = '';
+    for (const m of moves) {
+      if (!c.move({ from: m.from, to: m.to, promotion: m.promotion })) break;
+      const k = kf(c.fen());
+      if (!bm.has(k)) break;
+      n++;
+      name = bm.get(k) || name;
+    }
+    return { n, name };
+  }
+  /* profil kecepatan analisis: kedalaman, batas waktu per posisi (min..max), dan total waktu yang dituju.
+     Waktu per posisi = total / jumlah posisi yang perlu mesin, dibatasi min..max, jadi permainan panjang tidak memakan puluhan menit di HP lama. */
+  const PROFIL = {
+    fast: { depth: 10, max: 1200, min: 300, total: 45000 },
+    bal: { depth: 12, max: 2500, min: 500, total: 90000 },
+    deep: { depth: 12, max: 4000, min: 800, total: 240000 },
+  };
+  /* env: {touch, cores, mem}; HP/tablet atau perangkat berinti sedikit mendapat profil lebih ringan */
+  function autoProfil(env) {
+    const e = env || {},
+      lemah = (e.cores && e.cores <= 4) || (e.mem && e.mem <= 4);
+    if (e.touch && ((e.cores && e.cores <= 4) || (e.mem && e.mem <= 2))) return 'fast';
+    return e.touch || lemah ? 'bal' : 'deep';
+  }
+  function plan(key, n, env) {
+    const k = PROFIL[key] ? key : autoProfil(env),
+      p = PROFIL[k];
+    return { key: k, depth: p.depth, ms: Math.max(p.min, Math.min(p.max, Math.round(p.total / Math.max(1, n)))) };
   }
   /* akurasi perkiraan per langkah (rumus yang dipakai Lichess) */
   const acc = (loss) => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
-  (typeof window !== 'undefined' ? window : globalThis).BLReview = { wp, sacrifice, classify, acc, NAMA, BURUK };
+  (typeof window !== 'undefined' ? window : globalThis).BLReview = { wp, sacrifice, classify, acc, canMove, bookPlies, bookName, plan, autoProfil, NAMA, BURUK };
   if (typeof document === 'undefined' || typeof $ !== 'function' || !$('bd')) return;
 
   /* ---------- panah dan ikon di papan ---------- */
   const NS = 'http://www.w3.org/2000/svg',
     svg = document.createElementNS(NS, 'svg'),
     box = $('catur'),
-    COL = { g: '#6fbf4a', r: '#e04a4a' };
+    /* warna seperti Chess.com: panah kuning (Shift hijau, Ctrl merah, Alt biru); sorotan kotak merah (Shift hijau, Ctrl kuning, Alt biru) */
+    ARW = { n: '#f2b21f', s: '#6fbf4a', c: '#e04a4a', a: '#3b82f6' },
+    SQC = { n: '#e04a4a', s: '#6fbf4a', c: '#f2b21f', a: '#3b82f6' };
+  /* pilihan warna manual: pasangan [kunci panah, kunci sorotan kotak] yang warnanya sama (bawaan Chess.com: sorotan tanpa tombol = merah, panah = kuning) */
+  const PK = { y: ['n', 'c'], g: ['s', 's'], r: ['c', 'n'], b: ['a', 'a'] };
   svg.id = 'ov';
   svg.setAttribute('viewBox', '0 0 1 1');
   svg.setAttribute('aria-hidden', 'true');
   box.appendChild(svg);
   let arrows = [], // gambar pengguna: {a, b, c}; a == b berarti lingkaran
     hintA = null,
+    rules = false, // opsional: panah hanya untuk gerakan yang sah (Chess.com tidak membatasi)
     drag = null,
     arm = false,
+    pk = store('arwk') || '', // pilihan warna manual (untuk layar sentuh): y/g/r/b, kosong = otomatis lewat Shift/Ctrl/Alt
     swallow = false,
     key = '',
     RV = null; // tinjauan: {on, v, moves, pos, res, who}
+  const curFen = () => (RV && RV.on ? RV.pos[RV.v].fen : g.fen()),
+    nt = document.createElement('span');
+  let ntt = 0;
+  nt.className = 'mute';
+  nt.id = 'arwm';
+  $('arwh').after(nt);
+  const note = (t) => {
+    nt.textContent = t;
+    clearTimeout(ntt);
+    ntt = setTimeout(() => (nt.textContent = ''), 3500);
+  };
   const is3 = () => use3 && !!window.pt3;
   const P = (s) => {
     if (is3()) return window.pt3(s);
     const f = s.charCodeAt(0) - 97,
       r = 8 - +s[1],
       fl = me == 'b';
-    return { x: ((fl ? 7 - f : f) + 0.5) / 8, y: ((fl ? 7 - r : r) + 0.5) / 8, u: 1 / 8 };
+    return { x: ((fl ? 7 - f : f) + 0.5) / 8, y: ((fl ? 7 - r : r) + 0.5) / 8, u: 1 / 8, fx: 1 / 8, fy: 0, rx: 0, ry: 1 / 8 };
   };
   const sqAt = (e) => {
     if (is3()) return window.sq3(e.clientX, e.clientY);
@@ -153,18 +251,16 @@
       g,
     );
   }
-  function ring(a, color, op) {
-    const A = P(a);
-    add('ellipse', {
-      cx: A.x,
-      cy: A.y,
-      rx: 0.45 * A.u,
-      ry: 0.45 * A.u,
-      fill: 'none',
-      stroke: color,
-      'stroke-width': 0.07 * A.u,
-      opacity: op,
-    });
+  /* sorotan kotak penuh (seperti klik kanan di Chess.com) */
+  function hi(a, color, op) {
+    const A = P(a),
+      q = [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1],
+      ].map(([i, j]) => A.x + (i * A.fx) / 2 + (j * A.rx) / 2 + ',' + (A.y + (i * A.fy) / 2 + (j * A.ry) / 2));
+    add('path', { d: 'M' + q.join('L') + 'Z', fill: color, opacity: op });
   }
   function badge(s, cls) {
     const A = P(s),
@@ -173,6 +269,18 @@
       cy = Math.max(r, A.y - 0.3 * A.u),
       t = SIM[cls];
     add('circle', { cx, cy, r, fill: WARNA[cls], stroke: '#fff', 'stroke-width': 0.025 * A.u });
+    if (cls == 'book') {
+      /* ikon buku terbuka */
+      const q = (a, b) => cx + a * r + ',' + (cy + b * r);
+      add('path', {
+        d: 'M' + q(-0.6, -0.35) + 'L' + q(0, -0.18) + 'L' + q(0.6, -0.35) + 'L' + q(0.6, 0.42) + 'L' + q(0, 0.25) + 'L' + q(-0.6, 0.42) + 'Z M' + q(0, -0.18) + 'L' + q(0, 0.25),
+        fill: 'none',
+        stroke: '#fff',
+        'stroke-width': 0.1 * r,
+        'stroke-linejoin': 'round',
+      });
+      return;
+    }
     const x = add('text', {
       x: cx,
       y: cy,
@@ -198,13 +306,14 @@
       cur = rv && rv.v ? rv.res[rv.v - 1] : null,
       mv = rv && rv.v ? rv.moves[rv.v - 1] : null,
       list = arrows.slice();
-    if (drag) list.push({ a: drag.s, b: drag.to, c: drag.c, tmp: 1 });
-    list.filter((x) => x.a == x.b).forEach((x) => ring(x.a, COL[x.c], x.tmp ? 0.5 : 0.85));
+    if (drag && (drag.s == drag.to || !rules || canMove(curFen(), drag.s, drag.to).ok))
+      list.push({ a: drag.s, b: drag.to, c: drag.s == drag.to ? drag.q : drag.c, tmp: 1 });
+    list.filter((x) => x.a == x.b).forEach((x) => hi(x.a, SQC[x.c], x.tmp ? 0.35 : 0.6));
     const best = cur && BURUK.includes(cur.cls) && rv.pos[rv.v - 1].best;
-    if (best) arrow(best.slice(0, 2), best.slice(2, 4), COL.g, 0.85);
-    else if (hintA && !rv) arrow(hintA.from, hintA.to, COL.g, 0.85);
-    list.filter((x) => x.a != x.b).forEach((x) => arrow(x.a, x.b, COL[x.c], x.tmp ? 0.5 : 0.85));
-    if (cur && SIM[cur.cls]) badge(mv.to, cur.cls);
+    if (best) arrow(best.slice(0, 2), best.slice(2, 4), ARW.s, 0.85);
+    else if (hintA && !rv) arrow(hintA.from, hintA.to, ARW.s, 0.85);
+    list.filter((x) => x.a != x.b).forEach((x) => arrow(x.a, x.b, ARW[x.c], x.tmp ? 0.5 : 0.85));
+    if (cur && cur.cls in SIM) badge(mv.to, cur.cls);
   }
   /* gambar dengan klik kanan + seret; atau mode panah (untuk layar sentuh) */
   function bind(t) {
@@ -225,7 +334,10 @@
         if (!s) return;
         e.preventDefault();
         e.stopImmediatePropagation();
-        drag = { s, to: s, c: e.shiftKey ? 'r' : 'g' };
+        const mod = e.ctrlKey ? 'c' : e.altKey ? 'a' : e.shiftKey ? 's' : null,
+          m = PK[pk] || ['n', 'n'];
+        /* Shift/Ctrl/Alt menang atas pilihan warna; c = warna panah, q = warna sorotan bila tidak diseret */
+        drag = { s, to: s, c: mod || m[0], q: mod || m[1] };
         try {
           t.setPointerCapture(e.pointerId);
         } catch (_) {}
@@ -243,9 +355,18 @@
     });
     t.addEventListener('pointerup', () => {
       if (!drag) return;
-      const { s, to, c } = drag,
+      const { s, to } = drag,
+        c = s == to ? drag.q : drag.c,
         i = arrows.findIndex((x) => x.a == s && x.b == to);
       drag = null;
+      if (s != to && rules) {
+        const r = canMove(curFen(), s, to);
+        if (!r.ok) {
+          note(r.why);
+          ov();
+          return;
+        }
+      }
       if (i < 0) arrows.push({ a: s, b: to, c });
       else if (arrows[i].c == c) arrows.splice(i, 1);
       else arrows[i].c = c;
@@ -274,6 +395,22 @@
     $('arw').textContent = 'Mode panah: ' + (arm ? 'hidup' : 'mati');
     $('arw').setAttribute('aria-pressed', arm);
   };
+  $('arwr').onclick = () => {
+    rules = !rules;
+    $('arwr').textContent = 'Cek aturan gerak: ' + (rules ? 'hidup' : 'mati');
+    $('arwr').setAttribute('aria-pressed', rules);
+  };
+  const setPk = (k, save) => {
+    pk = PK[k] ? k : '';
+    $('arwk')
+      .querySelectorAll('button')
+      .forEach((b) => b.setAttribute('aria-pressed', (b.dataset.k || '') == pk));
+    if (save) store('arwk', pk);
+  };
+  $('arwk')
+    .querySelectorAll('button')
+    .forEach((b) => (b.onclick = () => setPk(b.dataset.k, true)));
+  setPk(pk);
   $('arwc').onclick = () => {
     arrows = [];
     hintA = null;
@@ -336,7 +473,9 @@
     const k = RV.v - 1,
       m = RV.moves[k],
       r = RV.res[k];
-    let t = 'Langkah ' + ((k >> 1) + 1) + (m.color == 'w' ? ' (putih): ' : ' (hitam): ') + m.san + '. ' + NAMA[r.cls] + '.';
+    let t = 'Langkah ' + ((k >> 1) + 1) + (m.color == 'w' ? ' (putih): ' : ' (hitam): ') + m.san + '. ' + NAMA[r.cls];
+    if (r.cls == 'book') t += ': ' + (bookName(RV.pos[RV.v].fen) || 'teori pembukaan');
+    t += '.';
     const b = RV.pos[k].best;
     if (BURUK.includes(r.cls) && b) {
       const x = new Chess(RV.pos[k].fen).move({ from: b.slice(0, 2), to: b.slice(2, 4), promotion: b[4] || 'q' });
@@ -394,8 +533,8 @@
       const c = el('button', ls, (m.color == 'w' ? ((k >> 1) + 1) + '. ' : '') + m.san);
       c.className = 'rvc';
       c.onclick = () => go(k + 1);
-      if (SIM[d.res[k].cls]) {
-        const s = el('i', c, SIM[d.res[k].cls]);
+      if (d.res[k].cls in SIM) {
+        const s = el('i', c, CHIP[d.res[k].cls]);
         s.style.background = WARNA[d.res[k].cls];
         s.style.color = d.res[k].cls == 'inacc' ? '#3a2e00' : '#fff';
       }

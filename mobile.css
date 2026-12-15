@@ -12,4 +12,7 @@
   section .row>*{width:100%;min-width:0;margin:0}
   section .row>:is(button,select,input){min-height:46px;padding:8px 10px;line-height:1.25}
   section .row>:last-child:nth-child(odd),section .row>:is(p,div,label){grid-column:1/-1}
+  section .row>.arwk{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;width:100%}
+  section .row>select#anp{grid-column:auto}
+  section .row>#anph{grid-column:1/-1}
 }

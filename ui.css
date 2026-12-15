@@ -178,6 +178,13 @@ p.good::before,span.good::before{content:"✓ "}p.bad::before,span.bad::before{c
 #catur>#ov{grid-column:auto;grid-row:auto}
 #catur.arm #bd,#catur.arm #c3{touch-action:none;cursor:crosshair}
 #arw[aria-pressed=true]{background:var(--acc);color:var(--accink)}
+.arwk{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
+.arwk button{min-width:40px;min-height:40px;padding:0 10px;border-radius:99px;font-size:.85rem}
+.arwk button[class^=k-]{width:40px;padding:0;border:3px solid transparent;background-clip:padding-box}
+.arwk .k-y{background:#f2b21f}.arwk .k-g{background:#6fbf4a}.arwk .k-r{background:#e04a4a}.arwk .k-b{background:#3b82f6}
+.arwk button[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:2px}
+.arwk button:not([class^=k-])[aria-pressed=true]{background:var(--acc);color:var(--accink)}
+#anph{font-size:.85rem}
 .rvp{margin-top:10px}
 .rvs{display:flex;flex-wrap:wrap;gap:6px}
 .rvc{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;font-size:.9rem}

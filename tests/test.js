@@ -398,7 +398,20 @@ console.log('Soal tambahan dan petunjuk lanjutan lulus.');
 {
   const c2 = { Chess: ctx.Chess };
   vm.createContext(c2);
+  vm.runInContext(read('openings.js'), c2);
   vm.runInContext(read('review.js'), c2);
+  /* buku pembukaan: setiap baris legal, tanpa duplikat */
+  const lines = read('openings.js')
+    .match(/`([\s\S]*?)`/)[1]
+    .split('\n')
+    .map((l) => l.split('|'));
+  lines.forEach(([n, m]) => {
+    const c = new ctx.Chess();
+    m.trim()
+      .split(/\s+/)
+      .forEach((x, i) => assert(c.move(x), 'buku: langkah ilegal di ' + n + ' (langkah ' + (i + 1) + ': ' + x + ')'));
+  });
+  assert.strictEqual(new Set(lines.map((l) => l[1].trim())).size, lines.length, 'buku: ada baris ganda');
   const R = c2.BLReview;
   assert(R, 'BLReview tidak terpasang');
   assert(Math.abs(R.wp(0) - 50) < 1e-9, 'wp(0) harus 50');
@@ -423,6 +436,68 @@ console.log('Soal tambahan dan petunjuk lanjutan lulus.');
   assert.strictEqual(R.classify({ fen: f1, v: 0, best: 'a1a6' }, { v: 0 }, { from: 'a1', to: 'a6' }).cls, 'brilliant');
   assert.strictEqual(R.classify({ fen: f1, v: 900, best: 'a1a6' }, { v: 0 }, { from: 'a1', to: 'a6' }).cls, 'best', 'sudah menang telak bukan brilian');
   assert.strictEqual(R.classify({ fen: f1, v: 0, best: 'e1d1' }, { v: 400 }, { from: 'a1', to: 'a6' }).cls, 'blunder', 'korban yang merugikan bukan brilian');
+  /* panah mengikuti aturan gerak bidak */
+  const ok = (fen, a, b) => R.canMove(fen, a, b).ok;
+  assert(ok(S, 'e2', 'e3') && ok(S, 'e2', 'e4'), 'pion awal boleh 1 atau 2 langkah');
+  assert(!ok(S, 'e2', 'e5') && !ok(S, 'e2', 'd3') && !ok(S, 'e2', 'e1'), 'pion: bukan 3 langkah, serong kosong, atau mundur');
+  assert(ok(S, 'e7', 'e5'), 'pion hitam boleh digambar walau giliran putih');
+  assert(ok(S, 'g1', 'f3') && ok(S, 'g1', 'h3') && !ok(S, 'g1', 'g3') && !ok(S, 'g1', 'e2'), 'kuda hanya L, tidak ke bidak sendiri');
+  assert(!ok(S, 'f1', 'b5') && !ok(S, 'a1', 'a4') && !ok(S, 'd1', 'h5') && !ok(S, 'e1', 'e2'), 'terhalang bidak sendiri');
+  assert.strictEqual(R.canMove(S, 'e4', 'e5').ok, false, 'kotak kosong tidak bisa jadi awal panah');
+  const f3 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
+  assert(!ok(f3, 'e4', 'e6') && ok(f3, 'f1', 'b5') && ok(f3, 'd1', 'h5') && !ok(f3, 'f1', 'f4'), 'gajah serong, menteri lurus/serong');
+  assert(!ok(f3, 'e4', 'e5'), 'pion terhalang bidak di depannya');
+  const f4 = 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
+  assert(ok(f4, 'e4', 'd5') && !ok(f4, 'e4', 'f5'), 'pion makan serong hanya bila ada bidak lawan');
+  assert(ok('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1', 'e1', 'g1'), 'rokade digambar sebagai langkah raja 2 kotak');
+  /* langkah hebat: langkah terbaik yang jauh lebih baik dari alternatif kedua */
+  assert.strictEqual(R.classify({ fen: S, v: 50, v2: -200, best: 'e2e4' }, { v: -50 }, mv).cls, 'great', 'satu-satunya langkah bagus = hebat');
+  assert.strictEqual(R.classify({ fen: S, v: 50, v2: 20, best: 'e2e4' }, { v: -50 }, mv).cls, 'best', 'alternatif sama bagus = terbaik biasa');
+  assert.strictEqual(R.classify({ fen: S, v: 800, v2: -200, best: 'e2e4' }, { v: -800 }, mv).cls, 'best', 'sudah menang telak bukan hebat');
+  assert.strictEqual(R.classify({ fen: S, v: 50, v2: -200, best: 'd2d4' }, { v: -40 }, mv).cls, 'excellent', 'bukan langkah terbaik tidak bisa hebat');
+  /* buku: transposisi dikenali, keluar buku saat menyimpang */
+  const play2 = (san) => {
+    const c = new ctx.Chess();
+    san.split(' ').forEach((x) => c.move(x));
+    return c.fen();
+  };
+  const play = (san) => {
+    const c = new ctx.Chess();
+    return san.split(' ').map((x) => c.move(x));
+  };
+  assert.strictEqual(R.bookPlies(play('e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6')).n, 8, 'Ruy Lopez seluruhnya buku');
+  assert(/Ruy Lopez/.test(R.bookPlies(play('e4 e5 Nf3 Nc6 Bb5 a6')).name), 'nama pembukaan');
+  assert.strictEqual(R.bookPlies(play('e4 e5 Qh5 Nc6')).n, 2, 'Qh5 keluar buku');
+  assert.strictEqual(R.bookPlies(play('d4 Nf6 c4 e6 Nc3 d5 Bg5 Be7')).n, 8, 'transposisi ke Queen\'s Gambit dikenali');
+  assert.strictEqual(R.bookPlies(play('a3 a6')).n, 0, 'a3 tidak ada di buku');
   assert(R.acc(0) > 99 && R.acc(30) < 40, 'akurasi menurun terhadap kerugian');
+  /* buku v31: transposisi populer dan nama pembukaan */
+  const full = (san) => R.bookPlies(play(san)).n == san.split(' ').length;
+  assert(full('Nf3 d5 d4 Nf6 c4 e6 Nc3 Be7 Bg5'), 'transposisi Zukertort ke Queen\'s Gambit Declined');
+  assert(full('c4 Nf6 Nc3 g6 e4 d6 d4 Bg7'), 'transposisi Inggris ke King\'s Indian');
+  assert(full('Nf3 Nf6 c4 g6 Nc3 Bg7 e4 d6 d4 O-O'), 'transposisi Reti ke King\'s Indian');
+  assert(full('Nf3 Nf6 c4 e6 g3 d5 Bg2 Be7 O-O O-O d4'), 'transposisi ke Catalan');
+  assert(full('e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 c4 Bg7'), 'Maroczy Bind');
+  assert(full('e4 e6 d4 d5 Nc3 Nf6 e5 Nfd7 f4 c5'), 'French Steinitz');
+  assert(!full('e4 e5 Qh5 Nc6'), 'Qh5 tetap di luar buku');
+  assert.strictEqual(R.bookName(play2('e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6')), 'Sicilian Defense, Najdorf Variation');
+  assert.strictEqual(R.bookName(play2('d4 d5 c4')), 'Queen\'s Gambit');
+  assert.strictEqual(R.bookName(play2('d4 Nf6 c4 g6')), 'Indian Defense', 'g6 belum King\'s Indian atau Grunfeld');
+  assert.strictEqual(R.bookName(play2('e4 e5 Nf3 Nc6 Bc4 Bc5')), 'Giuoco Piano');
+  /* profil kecepatan analisis */
+  assert.strictEqual(R.plan('fast', 10).ms, 1200, 'sedikit posisi: pakai batas atas');
+  assert.strictEqual(R.plan('fast', 200).ms, 300, 'banyak posisi: pakai batas bawah');
+  assert.strictEqual(R.plan('bal', 40).ms, 2250, 'total / jumlah posisi');
+  assert.strictEqual(R.plan('deep', 20).ms, 4000, 'batas atas profil teliti');
+  assert.strictEqual(R.plan('deep', 0).depth, 12);
+  assert.strictEqual(R.plan('fast', 40).depth, 10);
+  assert.strictEqual(R.plan('xx', 40, { touch: false }).key, 'deep', 'nilai tak dikenal jatuh ke otomatis');
+  assert.strictEqual(R.autoProfil({ touch: true, cores: 4 }), 'fast');
+  assert.strictEqual(R.autoProfil({ touch: true, cores: 8, mem: 8 }), 'bal');
+  assert.strictEqual(R.autoProfil({ touch: false, cores: 8, mem: 8 }), 'deep');
+  assert.strictEqual(R.autoProfil({ touch: false, cores: 2 }), 'bal');
+  assert.strictEqual(R.autoProfil({}), 'deep');
+  /* waktu total terkira tidak melewati sasaran profil: 80 posisi di profil teliti */
+  ['fast', 'bal', 'deep'].forEach((k) => assert(R.plan(k, 80).ms * 80 <= { fast: 45000, bal: 90000, deep: 240000 }[k] * 1.6, 'total waktu wajar ' + k));
   console.log('Tes klasifikasi langkah lulus.');
 }

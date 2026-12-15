@@ -1,4 +1,4 @@
-const C = 'benteng-v30';
+const C = 'benteng-v32';
 const FILES = [
   './',
   'index.html',
@@ -11,6 +11,7 @@ const FILES = [
   'three-ui.js',
   'english.js',
   'analysis.js',
+  'openings.js',
   'review.js',
   'games.js',
   'ui.js',
@@ -31,6 +32,8 @@ const FILES = [
   'stockfish.js',
   'manifest.webmanifest',
   'icon.svg',
+  'a_2D.png',
+  'a_3D.png',
   'fonts.css',
   'vendor/three.min.js',
   'vendor/fonts/sora-latin-700-normal.woff2',
