@@ -5,8 +5,13 @@
    sorotan raja skak, cincin langkah makan, hover.
    v32: bidak lebih detail (kuda berkepala tebal dengan surai, mata, lubang hidung, dibuat 3/4; jendela benteng,
    mahkota menteri/raja berkerucut, cincin dan alas bertingkat), kotak berbevel dengan garis sambungan,
-   cincin dan paku kuningan di bingkai, bump map halus. API publik tidak berubah:
-   draw3(G,S,L), theme3d(th), pt3(s), sq3(x,y), event 'bl:paint3'. */
+   cincin dan paku kuningan di bingkai, bump map halus.
+   v33: meja kayu bersirap dengan alas kain di bawah papan (bayangan jatuh ke sana, kabut ke cakrawala),
+   tempat bidak yang dimakan di kiri dan kanan papan (dihitung dari posisi G), label koordinat lebih besar,
+   berkontras, dan selalu menghadap kamera, serta tiga tingkat detail bidak (LOD) yang dipilih otomatis
+   menurut perangkat dan diturunkan sendiri bila animasi terlalu lambat. Kamera dijauhkan (CAMD) supaya
+   tempat bidak muat. API publik tidak berubah: draw3(G,S,L), theme3d(th), pt3(s), sq3(x,y), event 'bl:paint3'.
+   Tambahan untuk uji/diagnosis: lod3(n) dan bl3info(). Tambahan `?lod=0|1|2` di URL memaksa tingkat detail. */
 (() => {
   if (!window.THREE) {
     $('v3').style.display = $('c3').style.display = $('v3h').style.display = 'none';
@@ -16,6 +21,19 @@
     PI = Math.PI,
     still = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const col = (h) => new T.Color(h).convertSRGBToLinear();
+  /* ---------- tingkat detail (LOD) ----------
+     0 = penuh (bawaan), 1 = sedang, 2 = ringan (HP lama, render perangkat lunak).
+     seg: pengali segmen lathe; it: pengurang iterasi penghalusan Chaikin (minimal tetap 1);
+     tor: [segmen tabung, segmen cincin]; bl: [segmen lebar, tinggi] bola; kc/kb: curveSegments dan
+     bevelSegments kuda; mc/mb: sama untuk gigi benteng; cone: sisi kerucut; fine: hiasan kecil (mata, hidung,
+     surai penuh, jendela benteng) */
+  const DET = [
+    { seg: 1, it: 0, tor: [12, 48], bl: [24, 16], kc: 16, kb: 6, mc: 8, mb: 2, cone: 10, fine: true },
+    { seg: 0.625, it: 1, tor: [8, 32], bl: [16, 10], kc: 10, kb: 3, mc: 5, mb: 1, cone: 8, fine: true },
+    { seg: 0.375, it: 2, tor: [6, 20], bl: [10, 7], kc: 6, kb: 2, mc: 3, mb: 0, cone: 6, fine: false },
+  ];
+  let D = DET[0], /* tingkat yang sedang dipakai saat membangun geometri */
+    LOD = 0; /* tingkat aktif papan; latar selalu memakai tingkat 2 */
   const cur = () => (window.BL_theme && BL_theme.cur) || { l: '#ece4cc', d: '#4d8277', frame: '#5a3a22', pw: '#f3e9d2', pb: '#2a2535' };
 
   /* ---------- geometri bantu ---------- */
@@ -34,17 +52,17 @@
   };
   const lathe = (pts, it = 3, seg = 56) =>
     new T.LatheGeometry(
-      chaikin(pts, it).map((p) => new T.Vector2(Math.max(p[0], 0), p[1])),
-      seg,
+      chaikin(pts, Math.max(1, it - D.it)).map((p) => new T.Vector2(Math.max(p[0], 0), p[1])),
+      Math.max(12, Math.round(seg * D.seg)),
     );
   const tor = (R, t, y) => {
-    const g = new T.TorusGeometry(R, t, 12, 48);
+    const g = new T.TorusGeometry(R, t, D.tor[0], D.tor[1]);
     g.rotateX(PI / 2);
     g.translate(0, y, 0);
     return g;
   };
   const ball = (r, y, x = 0, z = 0, sy = 1) => {
-    const g = new T.SphereGeometry(r, 24, 16);
+    const g = new T.SphereGeometry(r, D.bl[0], D.bl[1]);
     g.scale(1, sy, 1);
     g.translate(x, y, z);
     return g;
@@ -93,7 +111,7 @@
       s.absarc(0, 0, ro, a0, a0 + span, false);
       s.absarc(0, 0, ri, a0 + span, a0, true);
       s.closePath();
-      const g = new T.ExtrudeGeometry(s, { depth: h, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2, curveSegments: 8 });
+      const g = new T.ExtrudeGeometry(s, { depth: h, bevelEnabled: D.mb > 0, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: D.mb, curveSegments: D.mc });
       g.rotateX(-PI / 2);
       g.translate(0, y, 0);
       out.push(g);
@@ -113,7 +131,7 @@
   };
 
   const cone = (r, h, x, y, z) => {
-    const g = new T.ConeGeometry(r, h, 10);
+    const g = new T.ConeGeometry(r, h, D.cone);
     g.translate(x, y + h / 2, z);
     return g;
   };
@@ -155,7 +173,7 @@
     }),
     r: () => {
       const win = [];
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < (D.fine ? 4 : 0); i++) {
         const g = new T.BoxGeometry(0.06, 0.13, 0.05);
         g.translate(0.2, 0.37, 0);
         g.rotateY((i * PI) / 2 + PI / 4);
@@ -188,7 +206,7 @@
       s.lineTo(0.06, 0.78);
       s.bezierCurveTo(-0.02, 0.8, -0.14, 0.78, -0.2, 0.62);
       s.bezierCurveTo(-0.26, 0.45, -0.28, 0.2, -0.22, 0);
-      const raw = new T.ExtrudeGeometry(s, { depth: 0.24, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.06, bevelSegments: 6, curveSegments: 16 }),
+      const raw = new T.ExtrudeGeometry(s, { depth: 0.24, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.06, bevelSegments: D.kb, curveSegments: D.kc }),
         rp = raw.attributes.position;
       /* moncong dan telinga menyempit, leher tetap tebal */
       for (let i = 0; i < rp.count; i++) {
@@ -199,7 +217,10 @@
       }
       raw.translate(-0.05, 0.26, 0);
       const h = weld(raw),
-        ridge = [[0.0, 0.79], [-0.1, 0.75], [-0.2, 0.62], [-0.237, 0.48], [-0.255, 0.32]].map(([x, y], i) => ball(0.048 - i * 0.002, y + 0.26, x - 0.07, 0, 1.25)),
+        ridge = [[0.0, 0.79], [-0.1, 0.75], [-0.2, 0.62], [-0.237, 0.48], [-0.255, 0.32]]
+          .map(([x, y], i) => [x, y, i])
+          .filter((r) => D.fine || r[2] % 2 == 0) /* detail ringan: surai hanya tiga bola */
+          .map(([x, y, i]) => ball(0.048 - i * 0.002, y + 0.26, x - 0.07, 0, 1.25)),
         eye = (z) => ball(0.036, 0.88, 0.15, z),
         nose = (z) => ball(0.024, 0.72, 0.355, z);
       return {
@@ -210,13 +231,14 @@
           tor(0.245, 0.028, 0.27),
         ],
         hb: [h, ...ridge],
-        ha: [eye(0.166), eye(-0.166), nose(0.118), nose(-0.118)],
+        ha: D.fine ? [eye(0.166), eye(-0.166), nose(0.118), nose(-0.118)] : [],
       };
     },
     b: () => {
-      const slit = new T.BoxGeometry(0.022, 0.2, 0.46);
+      const slit = new T.SphereGeometry(1, D.bl[0], D.bl[1] - 2);
+      slit.scale(0.012, 0.1, 0.214);
       slit.rotateZ(-0.6);
-      slit.translate(0.02, 1.0, 0);
+      slit.translate(0.02, 0.97, 0);
       return {
         body: [
           lathe([[0, 0], [0.35, 0], [0.36, 0.05], [0.33, 0.1], [0.25, 0.14], [0.17, 0.22], [0.12, 0.4], [0.11, 0.55], [0.14, 0.62], [0.2, 0.66], [0.15, 0.7], [0, 0.72]], 3, 64),
@@ -268,12 +290,18 @@
       ],
     }),
   };
-  const specs = {};
-  const spec = (t) => {
-    if (specs[t]) return specs[t];
+  /* geometri bidak digabung per jenis dan dibagi semua bidak; satu cache per tingkat detail */
+  const specs = [{}, {}, {}];
+  const spec = (t, lv = LOD) => {
+    if (specs[lv][t]) return specs[lv][t];
+    D = DET[lv];
     const s = B[t](),
       mg = (a) => (a && a.length ? merge(a) : null);
-    return (specs[t] = { body: mg(s.body), acc: mg(s.acc), hb: mg(s.hb), ha: mg(s.ha) });
+    return (specs[lv][t] = { body: mg(s.body), acc: mg(s.acc), hb: mg(s.hb), ha: mg(s.ha) });
+  };
+  const freeSpecs = (lv) => {
+    for (const k in specs[lv]) for (const g of Object.values(specs[lv][k])) g && g.dispose();
+    specs[lv] = {};
   };
   const mk = (geo, mat) => {
     const m = new T.Mesh(geo, mat);
@@ -281,14 +309,15 @@
     return m;
   };
   /* mats: {b: bahan badan, a: bahan aksen} */
-  function piece(t, c, mats) {
-    const s = spec(t),
+  function piece(t, c, mats, lv) {
+    const s = spec(t, lv),
       o = new T.Group();
     if (s.body) o.add(mk(s.body, mats.b));
     if (s.acc) o.add(mk(s.acc, mats.a));
     if (s.hb) {
       const h = new T.Group();
-      h.rotation.y = c == 'w' ? PI / 2 - 0.8 : -PI / 2 - 0.8; /* tiga perempat, supaya profil kuda terlihat */
+      h.rotation.y = c == 'w' ? PI / 2 - 0.8 : -PI / 2 - 0.8; /* awal (latar); di papan diatur headTarget */
+      o.head = h;
       h.add(mk(s.hb, mats.b));
       if (s.ha) h.add(mk(s.ha, mats.a));
       o.add(h);
@@ -306,15 +335,51 @@
     return;
   }
   const coarse = matchMedia('(pointer:coarse)').matches;
-  R3.setPixelRatio(Math.min(devicePixelRatio || 1, coarse ? 1.75 : 2));
+  /* ---------- pemilihan tingkat detail awal ----------
+     Jumlah segitiga bidak satu papan penuh (diukur dengan bl3info): tingkat 0 sekitar 590 ribu, tingkat 1 sekitar
+     210 ribu, tingkat 2 sekitar 78 ribu. Bidak di layar sentuh hanya berukuran 20-40 px, jadi tingkat 1 praktis
+     tak terbedakan di sana. Aturan awal:
+       desktop: tingkat 0; CPU <= 2 inti atau RAM <= 2 GB: tingkat 1
+       layar sentuh: tingkat 1; CPU <= 2 inti atau RAM <= 2 GB: tingkat 2
+       GPU lama (Mali-4xx/T4-T7xx, Adreno 2xx-4xx, PowerVR SGX/G6xxx, VideoCore, Vivante) atau render perangkat
+       lunak (SwiftShader, llvmpipe): tingkat 2
+     Setelah itu pemantau kelancaran (lihat `watchPerf`) menurunkan tingkat bila animasi terlalu lambat.
+     Parameter URL ?lod=0..2 memaksa tingkat dan mematikan pemantau. Belum dikalibrasi di HP sungguhan. */
+  const gpuName = (() => {
+    try {
+      const gl = R3.getContext(),
+        e = gl.getExtension('WEBGL_debug_renderer_info');
+      return e ? String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)) : '';
+    } catch (_) {
+      return '';
+    }
+  })();
+  const cores = navigator.hardwareConcurrency || 4,
+    mem = navigator.deviceMemory || 0,
+    oldGpu = /swiftshader|llvmpipe|softpipe|software|mali-(4|t[4-7])|adreno[^0-9]*[2-4]\d\d\b|powervr (sgx|g6)|videocore|vivante/i.test(gpuName),
+    weak = cores <= 2 || (mem > 0 && mem <= 2);
+  const pickLod = () => (oldGpu ? 2 : coarse ? (weak ? 2 : 1) : weak ? 1 : 0);
+  let autoLod = true;
+  {
+    let q = NaN;
+    try {
+      q = parseInt(new URLSearchParams(location.search).get('lod'), 10);
+    } catch (_) {}
+    if (q >= 0 && q <= 2) (LOD = q), (autoLod = false);
+    else LOD = pickLod();
+  }
+  const pixelRatio = () => Math.min(devicePixelRatio || 1, LOD >= 2 ? 1.25 : coarse ? 1.75 : 2);
+  R3.setPixelRatio(pixelRatio());
   R3.outputEncoding = T.sRGBEncoding;
   R3.toneMapping = T.ACESFilmicToneMapping;
   R3.toneMappingExposure = 0.82;
   R3.shadowMap.enabled = true;
-  R3.shadowMap.type = T.PCFSoftShadowMap;
+  R3.shadowMap.type = LOD >= 2 ? T.PCFShadowMap : T.PCFSoftShadowMap; /* tipe bayangan tidak diganti saat berjalan (perlu kompilasi ulang bahan) */
   const aniso = R3.capabilities.getMaxAnisotropy();
+  /* jarak kamera: cukup jauh supaya papan dan tempat bidak di kiri-kanannya muat di kanvas persegi */
+  const CAMD = 19.8;
   const scene = new T.Scene(),
-    cam = new T.PerspectiveCamera(38, 1, 0.1, 100);
+    cam = new T.PerspectiveCamera(38, 1, 1, 160);
   c.addEventListener('webglcontextlost', (e) => e.preventDefault());
   c.addEventListener('webglcontextrestored', () => paint());
 
@@ -350,14 +415,22 @@
   const key = new T.DirectionalLight(0xfff1dc, 1.0);
   key.position.set(5.5, 12, 6.5);
   key.castShadow = true;
-  key.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048);
-  Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 2, far: 32 });
+  const shadowSize = () => (coarse || LOD >= 2 ? 1024 : 2048);
+  key.shadow.mapSize.set(shadowSize(), shadowSize());
+  /* mencakup alas kain dan tempat bidak (sampai x = +-6,5) */
+  Object.assign(key.shadow.camera, { left: -8.5, right: 8.5, top: 8.5, bottom: -8.5, near: 2, far: 32 });
   key.shadow.bias = -0.0003;
   key.shadow.normalBias = 0.03;
   scene.add(key);
   const rim = new T.DirectionalLight(0x9db4ff, 0.5);
   rim.position.set(-7, 5, -8);
   scene.add(rim);
+  /* lampu isi lembut dari dua sisi (tanpa bayangan) supaya bidak gelap tidak hilang detailnya */
+  for (const z of [11, -11]) {
+    const fl = new T.DirectionalLight(0xfff4e8, 0.32);
+    fl.position.set(0, 5, z);
+    scene.add(fl);
+  }
 
   /* ---------- tekstur prosedural ---------- */
   const rng = (seed) => {
@@ -396,6 +469,23 @@
           const n = 0.5 * vn(u, v, 2, 32) + 0.3 * vn(u, v, 4, 64) + 0.2 * vn(u, v, 8, 16),
             ring = 0.5 + 0.5 * Math.sin((v * 18 + n * 3) * 2 * PI);
           val = 0.7 + 0.2 * n + 0.1 * ring;
+        } else if (kind == 'plank') {
+          /* sirap meja: 4 papan memanjang searah u, tiap papan beda nada, serat memanjang, sambungan gelap */
+          const np = 4,
+            pi = Math.floor(v * np),
+            pf = v * np - pi,
+            h = Math.sin((pi + 1) * 127.1 + seed) * 43758.5453,
+            tone = 0.78 + 0.22 * (h - Math.floor(h)),
+            n = 0.5 * vn(u, v, 3, 60) + 0.3 * vn(u, v, 6, 64) + 0.2 * vn(u, v, 12, 32),
+            ring = 0.5 + 0.5 * Math.sin((pf * 6 + n * 2.4 + pi) * 2 * PI),
+            seam = Math.min(pf, 1 - pf) < 0.018 ? 0.42 : 1;
+          val = (tone * (0.74 + 0.16 * n + 0.1 * ring)) * seam;
+        } else if (kind == 'cloth') {
+          /* kain/flanel: anyaman halus dan bintik serat */
+          const a = Math.sin(u * 2 * PI * 32) * 0.5 + 0.5,
+            b = Math.sin(v * 2 * PI * 32) * 0.5 + 0.5,
+            n = 0.6 * vn(u, v, 16, 16) + 0.4 * vn(u, v, 32, 32);
+          val = 0.82 + 0.07 * (a * b) + 0.11 * n;
         } else {
           const n = 0.5 * vn(u, v, 4, 4) + 0.3 * vn(u, v, 8, 8) + 0.2 * vn(u, v, 16, 16),
             a = 0.6 * vn(u, v, 3, 3) + 0.4 * vn(u, v, 6, 6),
@@ -416,7 +506,11 @@
     return t;
   }
   const woodTex = grain('wood', 7),
-    stoneTex = grain('stone', 21);
+    stoneTex = grain('stone', 21),
+    plankTex = grain('plank', 33),
+    clothTex = grain('cloth', 45);
+  plankTex.repeat.set(14, 14); /* satu ubin = 4 papan; 14 ulangan di bidang 120 satuan, papan lebar sekitar 2 satuan */
+  clothTex.repeat.set(0.5, 0.5);
 
   /* ---------- bahan ---------- */
   const phys = (o) => new T.MeshPhysicalMaterial(o);
@@ -428,7 +522,7 @@
   const brassMat = new T.MeshStandardMaterial({ color: col('#c9a45c'), roughness: 0.28, metalness: 0.95, envMapIntensity: 1.2 }),
     groutMat = new T.MeshStandardMaterial({ color: col('#241509'), roughness: 0.9 });
   const mW = phys({ color: col('#f3e9d2').multiplyScalar(0.82), roughness: 0.34, clearcoat: 0.5, clearcoatRoughness: 0.2, envMapIntensity: 0.55 }),
-    mB = phys({ color: col('#2a2535'), roughness: 0.26, metalness: 0.2, clearcoat: 0.9, clearcoatRoughness: 0.1, envMapIntensity: 1 }),
+    mB = phys({ color: col('#2a2535').multiplyScalar(1.45), roughness: 0.3, metalness: 0.15, clearcoat: 0.9, clearcoatRoughness: 0.12, envMapIntensity: 1.5 }),
     aW = phys({ color: col('#2a2535'), roughness: 0.3, clearcoat: 0.5 }),
     aB = phys({ color: col('#f3e9d2').multiplyScalar(0.42), roughness: 0.3, clearcoat: 0.5 });
   const M = { w: { b: mW, a: aW }, b: { b: mB, a: aB } };
@@ -533,39 +627,146 @@
       board.add(m);
       tiles.push(m);
     }
-  const floor = new T.Mesh(new T.PlaneGeometry(60, 60), new T.ShadowMaterial({ opacity: 0.38 }));
-  floor.rotation.x = -PI / 2;
-  floor.position.y = -0.58;
-  floor.receiveShadow = true;
-  scene.add(floor);
+  /* ---------- meja, alas kain, bayangan kontak, tempat bidak ---------- */
+  const TABLE_Y = -0.58,
+    MAT_TOP = TABLE_Y + 0.05,
+    TRX = 5.55 /* pusat tempat bidak (sumbu x) */,
+    TRAY_L = 7.3;
+  const tableMat = new T.MeshStandardMaterial({ color: col('#5a3a22'), map: plankTex, bumpMap: plankTex, bumpScale: 0.04, roughness: 0.6, envMapIntensity: 0.35 }),
+    clothMat = new T.MeshStandardMaterial({ color: col('#2a1a20'), map: clothTex, bumpMap: clothTex, bumpScale: 0.25, roughness: 0.96, envMapIntensity: 0.2 }),
+    feltMat = new T.MeshStandardMaterial({ color: col('#1a0f12'), map: clothTex, bumpMap: clothTex, bumpScale: 0.25, roughness: 0.98, envMapIntensity: 0.15 });
+  const rrect = (hw, hd, r) => {
+    const s = new T.Shape();
+    s.moveTo(-hw + r, -hd);
+    s.lineTo(hw - r, -hd);
+    s.absarc(hw - r, -hd + r, r, -PI / 2, 0, false);
+    s.lineTo(hw, hd - r);
+    s.absarc(hw - r, hd - r, r, 0, PI / 2, false);
+    s.lineTo(-hw + r, hd);
+    s.absarc(-hw + r, hd - r, r, PI / 2, PI, false);
+    s.lineTo(-hw, -hd + r);
+    s.absarc(-hw + r, -hd + r, r, PI, PI * 1.5, false);
+    return s;
+  };
+  const decor = new T.Group();
+  scene.add(decor);
+  {
+    const table = new T.Mesh(new T.PlaneGeometry(200, 200), tableMat);
+    table.rotation.x = -PI / 2;
+    table.position.y = TABLE_Y;
+    table.receiveShadow = true;
+    decor.add(table);
+    /* alas kain melebar melewati tepi kanvas ke kiri-kanan; tepi depan-belakangnya terlihat di atas kayu */
+    const mg = new T.ExtrudeGeometry(rrect(8.4, 6.0, 0.6), { depth: 0.035, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.015, bevelSegments: 2, curveSegments: 10 });
+    mg.rotateX(-PI / 2);
+    mg.translate(0, TABLE_Y, 0);
+    const mat = new T.Mesh(mg, clothMat);
+    mat.receiveShadow = true;
+    decor.add(mat);
+    /* tempat bidak: bingkai kayu rendah dengan alas flanel gelap */
+    for (const s of [-1, 1]) {
+      const rim = new T.Shape(),
+        hole = new T.Path(),
+        q = (p, hw, hd) => {
+          p.moveTo(-hw, -hd);
+          p.lineTo(hw, -hd);
+          p.lineTo(hw, hd);
+          p.lineTo(-hw, hd);
+          p.closePath();
+        };
+      q(rim, 0.64, TRAY_L / 2 + 0.08);
+      q(hole, 0.52, TRAY_L / 2 - 0.04);
+      rim.holes.push(hole);
+      const rg = new T.ExtrudeGeometry(rim, { depth: 0.07, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.012, bevelSegments: 2, curveSegments: 4 });
+      rg.rotateX(-PI / 2);
+      rg.translate(s * TRX, MAT_TOP, 0);
+      const rm = new T.Mesh(rg, frameMat);
+      rm.castShadow = rm.receiveShadow = true;
+      decor.add(rm);
+      const fg = new T.PlaneGeometry(1.04, TRAY_L - 0.08);
+      fg.rotateX(-PI / 2);
+      fg.translate(s * TRX, MAT_TOP + 0.028, 0);
+      const fm = new T.Mesh(fg, feltMat);
+      fm.receiveShadow = true;
+      decor.add(fm);
+    }
+    /* bayangan kontak palsu (AO): persegi buram gelap di bawah papan dan tempat bidak */
+    const cv = document.createElement('canvas'),
+      PXU = 32;
+    cv.width = 18 * PXU;
+    cv.height = 13 * PXU;
+    const cx = cv.getContext('2d'),
+      blobs = [[0, 0, 10.1, 10.1], [-TRX, 0, 1.45, TRAY_L + 0.2], [TRX, 0, 1.45, TRAY_L + 0.2]];
+    cx.shadowColor = 'rgba(0,0,0,1)';
+    cx.shadowBlur = 20;
+    cx.shadowOffsetX = 4000;
+    cx.fillStyle = '#000';
+    for (const [bx, bz, w, h] of blobs) cx.fillRect(cv.width / 2 + bx * PXU - 4000 - (w * PXU) / 2, cv.height / 2 + bz * PXU - (h * PXU) / 2, w * PXU, h * PXU);
+    const aoTex = new T.CanvasTexture(cv);
+    const ao = new T.Mesh(
+      new T.PlaneGeometry(18, 13),
+      new T.MeshBasicMaterial({ map: aoTex, transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+    );
+    ao.rotation.x = -PI / 2;
+    ao.position.y = MAT_TOP + 0.003;
+    decor.add(ao);
+    /* vinyet: tepi meja menggelap supaya perhatian ke papan */
+    const vc = document.createElement('canvas');
+    vc.width = vc.height = 256;
+    const vx = vc.getContext('2d'),
+      gr = vx.createRadialGradient(128, 128, 0, 128, 128, 128);
+    gr.addColorStop(0, 'rgba(0,0,0,0)');
+    gr.addColorStop(0.3, 'rgba(0,0,0,0)');
+    gr.addColorStop(0.62, 'rgba(0,0,0,0.32)');
+    gr.addColorStop(1, 'rgba(0,0,0,0.75)');
+    vx.fillStyle = gr;
+    vx.fillRect(0, 0, 256, 256);
+    const vig = new T.Mesh(new T.PlaneGeometry(70, 70), new T.MeshBasicMaterial({ map: new T.CanvasTexture(vc), transparent: true, depthWrite: false, toneMapped: false, fog: false }));
+    vig.rotation.x = -PI / 2;
+    vig.position.y = MAT_TOP + 0.006;
+    decor.add(vig);
+  }
+  scene.fog = new T.Fog(0x1a1010, 34, 75);
+  /* bidak yang dimakan: kiri (bidak putih) dan kanan (bidak hitam), diisi syncCaps */
+  const caps = new T.Group();
+  scene.add(caps);
 
   /* label koordinat di bingkai */
   const labs = [];
   function glyph(ch) {
     const cv = document.createElement('canvas');
-    cv.width = cv.height = 96;
+    cv.width = cv.height = 128;
     const t = new T.CanvasTexture(cv);
     t.encoding = T.sRGBEncoding;
     t.anisotropy = aniso;
     t.userData = { ch, cv };
     return t;
   }
+  /* huruf krem di bingkai gelap, atau cokelat tua di bingkai terang; garis tepi kontras supaya terbaca di kayu bertekstur */
+  const lumi = (h) => {
+    const c = new T.Color(h);
+    return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  };
   function drawGlyph(t) {
     const { ch, cv } = t.userData,
-      x = cv.getContext('2d');
-    x.clearRect(0, 0, 96, 96);
-    x.fillStyle = cur().l;
-    x.globalAlpha = 0.85;
-    x.font = '700 58px Figtree, system-ui, sans-serif';
+      x = cv.getContext('2d'),
+      dark = lumi(cur().frame) < 0.5;
+    x.clearRect(0, 0, 128, 128);
+    x.font = '700 96px Figtree, system-ui, sans-serif';
     x.textAlign = 'center';
     x.textBaseline = 'middle';
-    x.fillText(ch, 48, 52);
+    x.lineJoin = 'round';
+    x.lineWidth = 12;
+    x.strokeStyle = dark ? 'rgba(0,0,0,.7)' : 'rgba(255,248,230,.7)';
+    x.strokeText(ch, 64, 70);
+    x.fillStyle = dark ? '#f8efd8' : '#2a180c';
+    x.fillText(ch, 64, 70);
     t.needsUpdate = true;
   }
   for (let i = 0; i < 16; i++) {
     const file = i < 8,
       t = glyph(file ? 'abcdefgh'[i] : String(i - 7)),
-      g = new T.PlaneGeometry(0.34, 0.34);
+      g = new T.PlaneGeometry(0.58, 0.58);
     g.rotateX(-PI / 2);
     const m = new T.Mesh(g, new T.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, depthWrite: false }));
     m.position.y = 0.078;
@@ -628,17 +829,18 @@
   const flipT = () => (typeof me != 'undefined' && me == 'b' ? PI : 0);
   function place() {
     const a = yaw + flip,
-      d = 15.6;
+      d = CAMD;
     cam.position.set(Math.sin(a) * Math.cos(tilt) * d, Math.sin(tilt) * d, Math.cos(a) * Math.cos(tilt) * d);
     cam.lookAt(0, -0.2, 0);
     const sg = flip > PI / 2 ? -1 : 1;
     labels.children.forEach((l) => {
       const u = l.userData;
-      l.rotation.y = flip;
+      l.rotation.y = a; /* huruf tegak menurut kamera, juga saat papan diputar */
       if (u.file) l.position.set(u.i - 3.5, 0.078, 4.3 * sg);
       else l.position.set(-4.3 * sg, 0.078, 3.5 - u.i);
     });
   }
+  let lastPaint = 0; /* ms CPU untuk satu render (GPU lambat terlihat dari selang antar bingkai, lihat watchPerf) */
   function paint() {
     const w = c.clientWidth;
     if (!w) return;
@@ -647,7 +849,9 @@
       lastW = w;
     }
     place();
+    const t0 = performance.now();
     R3.render(scene, cam);
+    lastPaint = performance.now() - t0;
     document.dispatchEvent(new Event('bl:paint3'));
   }
 
@@ -693,6 +897,14 @@
           more = true;
         }
       }
+      if (o.head) {
+        const tg = headTarget(o),
+          d = Math.atan2(Math.sin(tg - o.head.rotation.y), Math.cos(tg - o.head.rotation.y));
+        if (Math.abs(d) > 1e-3) {
+          o.head.rotation.y += d * (still ? 1 : 1 - Math.exp(-dt * 9));
+          more = true;
+        } else o.head.rotation.y = tg;
+      }
       if (u.gr) {
         const t = (now - u.gr.t0) / u.gr.dur;
         if (t >= 1) {
@@ -710,6 +922,28 @@
       } else u.y = u.ty;
       o.position.y = u.y + u.hop;
     }
+    /* bidak di tempat bidak: kepala kuda mengikuti kamera, kemunculan membesar (dengan jeda sampai bidak di papan memudar) */
+    for (const o of caps.children) {
+      const u = o.userData;
+      if (o.head) {
+        const tg = headTarget(o),
+          d = Math.atan2(Math.sin(tg - o.head.rotation.y), Math.cos(tg - o.head.rotation.y));
+        if (Math.abs(d) > 1e-3) {
+          o.head.rotation.y += d * (still ? 1 : 1 - Math.exp(-dt * 9));
+          more = true;
+        } else o.head.rotation.y = tg;
+      }
+      if (u.gr) {
+        const t = (now - u.gr.t0) / u.gr.dur;
+        if (t >= 1) {
+          o.scale.setScalar(CS);
+          u.gr = null;
+        } else {
+          o.scale.setScalar(CS * Math.max(0.001, backOut(Math.max(0, t))));
+          more = true;
+        }
+      }
+    }
     for (const o of [...ghosts.children]) {
       const u = o.userData,
         t = (now - u.fd.t0) / u.fd.dur;
@@ -723,26 +957,158 @@
     }
     return more;
   }
+  /* pemantau kelancaran: tiap bingkai animasi diberi nilai ms = selang dari bingkai sebelumnya (untuk bingkai kedua
+     dan seterusnya dalam satu rangkaian) atau, untuk bingkai pertama, waktu CPU render itu sendiri. Nilai > 40 ms
+     (di bawah 25 fps) menambah hitungan (> 200 ms menambah 4), nilai cepat menguranginya; hitungan 8 menurunkan
+     tingkat detail satu tingkat. Tidak pernah naik lagi dalam satu sesi. Dilewati 3 detik pertama dan 3 detik
+     sesudah tiap penurunan (kompilasi shader, unggah geometri), serta saat tab tersembunyi dan 2 detik sesudahnya. */
+  let chain = 0,
+    slow = 0,
+    calmUntil = performance.now() + 3000;
+  document.addEventListener('visibilitychange', () => {
+    chain = 0;
+    calmUntil = performance.now() + 2000;
+  });
+  function watchPerf(raw, now) {
+    if (!autoLod || LOD >= 2 || document.hidden || now < calmUntil) return;
+    const ms = chain >= 2 ? raw : lastPaint;
+    if (ms > 40) slow += ms > 200 ? 4 : 1;
+    else slow = Math.max(0, slow - 1);
+    if (slow >= 8) {
+      slow = 0;
+      setLOD(LOD + 1);
+      calmUntil = now + 3000;
+    }
+  }
   function tick(now) {
     raf = 0;
-    const dt = Math.min(0.05, Math.max(0, (now - tPrev) / 1000));
+    const raw = now - tPrev,
+      dt = Math.min(0.05, Math.max(0, raw / 1000));
     tPrev = now;
+    chain++;
+    watchPerf(raw, now);
     const more = step(dt, now);
     paint();
     if (more) invalidate();
+    else chain = 0;
   }
+  /* ganti tingkat detail: buang bidak dan geometri tingkat lama, lalu bangun ulang dari posisi terakhir tanpa animasi */
+  function setLOD(n) {
+    n = Math.max(0, Math.min(2, n | 0));
+    if (n == LOD) return;
+    const old = LOD;
+    LOD = n;
+    pieces.clear();
+    ghosts.clear();
+    caps.clear();
+    cmap.clear();
+    P = new Map();
+    if (old != 2) freeSpecs(old); /* tingkat 2 dipakai latar, jangan dibuang */
+    const sz = shadowSize();
+    if (key.shadow.mapSize.x != sz) {
+      key.shadow.mapSize.set(sz, sz);
+      if (key.shadow.map) (key.shadow.map.dispose(), (key.shadow.map = null));
+    }
+    R3.setPixelRatio(pixelRatio());
+    lastW = 0;
+    if (curG) draw3(curG, lastS, lastL);
+    else paint();
+  }
+  /* uji/diagnosis: lod3() membaca tingkat, lod3(n) memaksa tingkat dan mematikan pemantau; bl3info() ringkasan beban */
+  window.lod3 = (n) => {
+    if (n === undefined) return LOD;
+    autoLod = false;
+    setLOD(n);
+    return LOD;
+  };
+  window.bl3info = () => {
+    let tri = 0;
+    const cnt = (o) =>
+      o.traverse((m) => {
+        if (m.isMesh) tri += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+      });
+    cnt(pieces);
+    cnt(caps);
+    return { lod: LOD, auto: autoLod, gpu: gpuName, cores, mem, coarse, pieceTris: Math.round(tri), frameTris: R3.info.render.triangles, calls: R3.info.render.calls, pixelRatio: R3.getPixelRatio(), lenta: slow };
+  };
   const sqd = (a, b) => Math.max(Math.abs(a.charCodeAt(0) - b.charCodeAt(0)), Math.abs(a.charCodeAt(1) - b.charCodeAt(1)));
+  /* kuda menghadap ke tengah papan (sisi kolom) dan condong ke kamera, jadi profilnya selalu terbaca */
+  const headTarget = (o) => {
+    const u = o.userData,
+      sx = u.sx || (u.s.charCodeAt(0) - 97 < 4 ? 1 : -1) /* bidak di tempat bidak membawa sx sendiri */,
+      dz = Math.cos(yaw + flip),
+      al = 0.5;
+    return Math.atan2(-dz * Math.sin(al), sx * Math.cos(al));
+  };
+
+  /* ---------- bidak yang dimakan (dihitung dari posisi G) ----------
+     Bidak yang hilang dari posisi = yang dimakan. Promosi membuat jumlah suatu jenis melebihi awal: kelebihannya
+     dikurangkan dari pion yang hilang (satu pion yang berpromosi bukan pion yang dimakan). Batas: dari posisi saja
+     tidak bisa dibedakan promosi ke jenis yang sudah termakan, jadi hitungan bisa meleset pada kasus langka itu.
+     Kiri papan (x<0) = bidak putih yang dimakan, kanan (x>0) = bidak hitam yang dimakan. Kolom dalam = pion,
+     kolom luar = bidak besar (menteri, benteng, gajah, kuda). */
+  const CS = 0.46,
+    START = { p: 8, n: 2, b: 2, r: 2, q: 1, k: 1 },
+    cmap = new Map();
+  const lostOf = (G) => {
+    const cnt = { w: { p: 0, n: 0, b: 0, r: 0, q: 0, k: 0 }, b: { p: 0, n: 0, b: 0, r: 0, q: 0, k: 0 } };
+    G.board().forEach((row) => row.forEach((p) => p && cnt[p.color][p.type]++));
+    const out = {};
+    for (const c of 'wb') {
+      const n = cnt[c];
+      let promo = 0;
+      for (const t of 'nbrq') promo += Math.max(0, n[t] - START[t]);
+      const big = [];
+      for (const t of 'qrbn') for (let i = 0; i < Math.max(0, START[t] - n[t]); i++) big.push(t);
+      out[c] = { p: Math.max(0, START.p - n.p - promo), big };
+    }
+    return out;
+  };
+  function syncCaps(G, smooth, now) {
+    const lost = lostOf(G),
+      want = new Map();
+    for (const c of 'wb') {
+      const side = c == 'w' ? -1 : 1,
+        rows = Math.max(8, lost[c].p, lost[c].big.length),
+        gap = Math.min(0.9, (TRAY_L - 0.7) / rows),
+        z0 = -((rows - 1) * gap) / 2,
+        /* kunci = warna + jenis + urutan dalam jenisnya, supaya bidak lama tidak dibuat ulang saat slotnya bergeser */
+        add = (t, nth, row, outer) => want.set(c + t + nth, { c, t, x: side * (TRX + (outer ? 0.25 : -0.25)), z: z0 + row * gap, side });
+      for (let i = 0; i < lost[c].p; i++) add('p', i, i, false); /* kolom dalam (dekat papan) untuk pion */
+      const nth = {};
+      lost[c].big.forEach((t, row) => add(t, (nth[t] = (nth[t] || 0) + 1), row, true));
+    }
+    for (const [k, o] of [...cmap]) if (!want.has(k)) (caps.remove(o), cmap.delete(k));
+    for (const [k, w] of want) {
+      let o = cmap.get(k);
+      if (!o) {
+        o = piece(w.t, w.c, M[w.c]);
+        o.userData = { sx: -w.side, gr: null };
+        o.scale.setScalar(CS);
+        if (smooth) (o.userData.gr = { t0: now + 380, dur: 360 }), o.scale.setScalar(0.001);
+        if (o.head) o.head.rotation.y = headTarget(o);
+        caps.add(o);
+        cmap.set(k, o);
+      }
+      o.position.set(w.x, MAT_TOP + 0.028, w.z);
+    }
+  }
   function spawn(p, s) {
     const o = piece(p.type, p.color, M[p.color]),
       [x, z] = sqpos(s);
     o.position.set(x, 0, z);
     o.userData = { s, type: p.type, color: p.color, y: 0, ty: 0, hop: 0, tw: null, gr: null };
+    if (o.head) o.head.rotation.y = headTarget(o);
     pieces.add(o);
     return o;
   }
   /* G, S, L: posisi, kotak terpilih, langkah terakhir (bawaan: permainan aktif; tinjauan memakai posisi lain) */
+  let lastS = null,
+    lastL = null;
   window.draw3 = (G = g, S = sel, L = last) => {
     curG = G;
+    lastS = S;
+    lastL = L;
     const now = performance.now(),
       tgt = new Map();
     G.board().forEach((row, r) =>
@@ -816,6 +1182,7 @@
     P = nP;
     for (const [s, o] of P) o.userData.ty = s == S ? 0.3 : 0;
     if (!P.size) pieces.clear();
+    syncCaps(G, smooth, now);
     /* penanda */
     marks.clear();
     legal = new Set();
@@ -841,8 +1208,28 @@
     paint();
     if (!still) invalidate();
   };
+  /* warna meja, kain, dan kabut mengikuti tema: kayu dari warna bingkai yang dicerahkan, kain dari warna kotak gelap */
+  const hsl = (hex, fs, l) => {
+    const c = new T.Color(hex),
+      o = {};
+    c.getHSL(o);
+    return c.setHSL(o.h, Math.min(0.6, o.s * fs), l);
+  };
+  const tableTheme = (th) => {
+    const fo = {};
+    new T.Color(th.frame).getHSL(fo);
+    const wood = hsl(th.frame, 0.85, Math.max(0.2, Math.min(0.36, fo.l + 0.17)));
+    tableMat.color.copy(wood).convertSRGBToLinear();
+    clothMat.color.copy(hsl(th.d, 0.7, 0.28)).convertSRGBToLinear();
+    feltMat.color.copy(hsl(th.d, 0.55, 0.17)).convertSRGBToLinear();
+    /* kabut dan warna hapus di ruang sRGB (kabut dicampur sesudah penyandian keluaran) */
+    const bg = wood.clone().multiplyScalar(0.32);
+    scene.fog.color.copy(bg);
+    R3.setClearColor(bg, 1);
+  };
   window.theme3d = (th) => {
     const sc = (h, k) => col(h).multiplyScalar(k);
+    tableTheme(th);
     frameMat.color.copy(col(th.frame));
     baseMat.color.copy(col(th.frame)).multiplyScalar(0.62);
     lightMat.color.copy(col(th.l));
@@ -850,7 +1237,7 @@
     inlayMat.color.copy(col(th.l)).multiplyScalar(0.9);
     groutMat.color.copy(col(th.frame)).multiplyScalar(0.3);
     mW.color.copy(sc(th.pw, 0.82));
-    mB.color.copy(col(th.pb));
+    mB.color.copy(col(th.pb)).multiplyScalar(1.45);
     aW.color.copy(col(th.pb));
     aB.color.copy(col(th.pw)).multiplyScalar(0.42);
     redrawLabels();
@@ -970,7 +1357,7 @@
   const items = [];
   for (let i = 0; i < 18; i++) {
     const bmat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.2, transparent: true, opacity: 0.3 }),
-      o = piece('pnbrqk'[i % 6], i % 2 ? 'w' : 'b', { b: bmat, a: bmat });
+      o = piece('pnbrqk'[i % 6], i % 2 ? 'w' : 'b', { b: bmat, a: bmat }, 2); /* latar: tingkat ringan, tembus pandang */
     o.traverse((m) => (m.castShadow = m.receiveShadow = false));
     o.position.set((Math.random() - 0.5) * 30, (Math.random() - 0.5) * 20, -Math.random() * 12);
     o.scale.setScalar(1 + Math.random());

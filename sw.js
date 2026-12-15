@@ -1,4 +1,4 @@
-const C = 'benteng-v32';
+const C = 'benteng-v33';
 const FILES = [
   './',
   'index.html',

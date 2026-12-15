@@ -1,7 +1,7 @@
 {
   "name": "benteng-logika",
   "private": true,
-  "version": "31.0.0",
+  "version": "33.0.0",
   "description": "Benteng Logika: game asah otak statis (tanpa build). Dependensi di bawah hanya untuk pengembangan.",
   "scripts": {
     "test": "node tests/test.js && node tests/smoke.js",
